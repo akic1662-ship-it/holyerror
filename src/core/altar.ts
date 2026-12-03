@@ -1,15 +1,20 @@
 /**
  * ACT 03 — Collapse Choreography & Digital Altar State Manager
  * ------------------------------------------------------------------
- * Manages the 5-stage Collapse -> Rebirth sequence and the post-reveal
- * interactive Digital Altar exploration state.
+ * Manages the 6-stage OUTBREAK sequence (ACT 02_CORRUPTED -> ACT 03_DIGITAL_ALTAR)
+ * and the post-reveal interactive Digital Shrine Assemblage exploration state.
  *
- * Explicit stages:
- *   IDLE -> FREEZE -> OVERLOAD -> DETACH -> COLLAPSE -> REBIRTH -> REVEALED -> EXPLORING
+ * Explicit stages (one unified GSAP timeline, ~12.9s):
+ *   IDLE -> RECURSIVE_COPY -> WINDOW_OVERLOAD -> CHROMATIC_MELTDOWN
+ *        -> PIXEL_APOCALYPSE -> TOTAL_COLLAPSE -> HOLY_REBIRTH -> REVEALED -> EXPLORING
+ *
+ * Playback controls (pause / resume / skip / replay) and the reduced-motion
+ * "CALM MODE" are plain reactive flags here so the timeline owner
+ * (Act03Altar.vue) stays the single source of animation truth.
  *
  * Persisted to localStorage so a page refresh restores the revealed altar
  * without trapping the user, while `replayCollapse()` replays the full
- * 5-stage choreography on demand.
+ * 6-stage outbreak on demand.
  */
 import { reactive, watch } from 'vue'
 import { load, save } from './persist'
@@ -18,21 +23,34 @@ import { stage } from './stage'
 
 export type CollapsePhase =
   | 'IDLE'
-  | 'FREEZE'
-  | 'OVERLOAD'
-  | 'DETACH'
-  | 'COLLAPSE'
-  | 'REBIRTH'
+  | 'RECURSIVE_COPY'
+  | 'WINDOW_OVERLOAD'
+  | 'CHROMATIC_MELTDOWN'
+  | 'PIXEL_APOCALYPSE'
+  | 'TOTAL_COLLAPSE'
+  | 'HOLY_REBIRTH'
   | 'REVEALED'
   | 'EXPLORING'
 
 export const COLLAPSE_PHASES: CollapsePhase[] = [
-  'FREEZE',
-  'OVERLOAD',
-  'DETACH',
-  'COLLAPSE',
-  'REBIRTH',
+  'RECURSIVE_COPY',
+  'WINDOW_OVERLOAD',
+  'CHROMATIC_MELTDOWN',
+  'PIXEL_APOCALYPSE',
+  'TOTAL_COLLAPSE',
+  'HOLY_REBIRTH',
 ]
+
+/** First phase of the outbreak — used by App.vue / replay to (re)start the sequence. */
+export const FIRST_PHASE: CollapsePhase = 'RECURSIVE_COPY'
+
+const systemPrefersReduced = () => {
+  try {
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
+}
 
 export interface AltarRelic {
   id: string
@@ -129,6 +147,26 @@ export const ALTAR_RELICS: Record<string, AltarRelic> = {
     inscription: 'Where every HTML table, blinkie, and pearl border was typed into Notepad.',
     kind: 'offering',
   },
+  offering_sakura: {
+    id: 'offering_sakura',
+    name: 'OFFERING V — SAKURA WALK',
+    originLabel: 'ACT 01 收藏照片 / sakura.jpg',
+    originAsset: 'photos.sakura',
+    relicLabel: '圣龛供物 · 双色调樱花窗口',
+    relicAsset: 'photos.sakura',
+    inscription: 'Uploaded at 56k, one row of pixels at a time. It never finished loading, so it never ended.',
+    kind: 'offering',
+  },
+  offering_cake: {
+    id: 'offering_cake',
+    name: 'OFFERING VI — STRAWBERRY BIRTHDAY CAKE',
+    originLabel: 'ACT 01 收藏照片 / cake.jpg',
+    originAsset: 'photos.cake',
+    relicLabel: '圣龛供物 · 复印机红色生日蛋糕',
+    relicAsset: 'photos.cake',
+    inscription: '“14 candles, 3 guestbook entries, 1 wish.” Photocopied until only the wish was left.',
+    kind: 'offering',
+  },
   browser_shards: {
     id: 'browser_shards',
     name: 'FRACTURED PINKSCAPE CHROME',
@@ -151,13 +189,17 @@ export const ALTAR_RELICS: Record<string, AltarRelic> = {
   },
 }
 
-const VERSION = 1
+const VERSION = 2
 const defaults = () => ({
   active: false,
   phase: 'IDLE' as CollapsePhase,
   completedPhases: [] as CollapsePhase[],
   selectedRelic: null as string | null,
   replayNonce: 0,
+  skipNonce: 0,
+  paused: false,
+  /** null = follow the OS `prefers-reduced-motion` setting; boolean = explicit user choice */
+  reducedMotionPref: null as boolean | null,
   capturedLayerCount: 0,
 })
 
@@ -169,10 +211,30 @@ watch(
     phase: altar.phase === 'EXPLORING' || altar.phase === 'REVEALED' ? altar.phase : altar.active ? 'REVEALED' : 'IDLE',
     completedPhases: altar.completedPhases,
     capturedLayerCount: altar.capturedLayerCount,
+    reducedMotionPref: altar.reducedMotionPref,
   }),
   (snap) => save('act03-altar', VERSION, snap, 100),
   { deep: true },
 )
+
+/** Effective reduced-motion flag (explicit user toggle wins over the OS setting). */
+export function isReducedMotion(): boolean {
+  return altar.reducedMotionPref ?? systemPrefersReduced()
+}
+
+export function setReducedMotion(on: boolean) {
+  altar.reducedMotionPref = on
+}
+
+export function togglePauseOutbreak() {
+  altar.paused = !altar.paused
+}
+
+/** Jump straight to the finished shrine (interrupt the outbreak). */
+export function skipOutbreak() {
+  altar.paused = false
+  altar.skipNonce += 1
+}
 
 export function setCollapsePhase(p: CollapsePhase) {
   altar.phase = p
@@ -199,7 +261,8 @@ export function selectRelic(id: string | null) {
 export function replayCollapse() {
   altar.selectedRelic = null
   altar.completedPhases = []
-  altar.phase = 'FREEZE'
+  altar.paused = false
+  altar.phase = FIRST_PHASE
   altar.replayNonce += 1
   setScene('ACT_03_COLLAPSE', 'button:replay-collapse', { integrity: 20 })
 }
@@ -209,6 +272,7 @@ export function resetAltar() {
   altar.phase = 'IDLE'
   altar.completedPhases = []
   altar.selectedRelic = null
+  altar.paused = false
   altar.capturedLayerCount = 0
   stage.current = 'ACT_01'
   stage.activeComponent = null

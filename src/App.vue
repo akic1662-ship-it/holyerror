@@ -25,6 +25,10 @@ import {
   selectRelic,
   replayCollapse,
   resetAltar,
+  skipOutbreak,
+  setReducedMotion,
+  togglePauseOutbreak,
+  FIRST_PHASE,
 } from './core/altar'
 import {
   director,
@@ -80,7 +84,7 @@ registerAct({
     altar.capturedLayerCount = ctx.snapshot.layers.length
     altar.completedPhases = []
     altar.selectedRelic = null
-    altar.phase = 'FREEZE'
+    altar.phase = FIRST_PHASE
   },
 })
 
@@ -155,6 +159,9 @@ onMounted(() => {
     selectRelic,
     replayCollapse,
     resetAltar,
+    skipOutbreak,
+    setReducedMotion,
+    togglePauseOutbreak,
     director,
     effects: {
       setWindowOffset,
