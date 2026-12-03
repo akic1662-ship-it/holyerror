@@ -1,14 +1,19 @@
 <script setup lang="ts">
 /**
- * ACT 03 — THE COLLAPSE -> DIGITAL ALTAR REVEAL
+ * ACT 03 — DIGITAL SHRINE ASSEMBLAGE
  * ------------------------------------------------------------------
- * Five-stage GSAP choreography (FREEZE -> OVERLOAD -> DETACH -> COLLAPSE -> REBIRTH)
- * transforming the corrupted Pinkscape browser into a Maximalist Cyberfeminine
- * Digital Altar built entirely from independent DOM layers inheriting ACT 01/02 assets.
+ * MAXIMALIST CYBERFEMININE x Y2K BOOTLEG INTERNET x EXPERIMENTAL ZINE COLLAGE x CYBER GRUNGE
+ *
+ * Asymmetric, multi-layered digital relic assemblage built strictly from
+ * independent DOM layers inheriting ACT 01 & ACT 02 browser debris, photos,
+ * guestbook prayers, CD player, visitor counter, pixel GIFs, chains & pearls.
+ *
+ * Preserves the 5-stage GSAP Collapse choreography (FREEZE -> OVERLOAD ->
+ * DETACH -> COLLAPSE -> REBIRTH -> REVEALED -> EXPLORING) and Relic Inspector.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import gsap from 'gsap'
-import { IMG, deco, tex } from '../../core/assets'
+import { IMG, deco } from '../../core/assets'
 import { layerAttrs } from '../../core/layers'
 import {
   altar,
@@ -19,7 +24,7 @@ import {
   replayCollapse,
   resetAltar,
 } from '../../core/altar'
-import { allGuestbook, resetAct01 } from '../../state/browser'
+import { allGuestbook, browser, resetAct01 } from '../../state/browser'
 import { resetCorruption } from '../../core/corruption'
 import { player, track, toggle as toggleAudio, pause as pauseAudio } from '../../state/player'
 
@@ -29,12 +34,22 @@ let gsapCtx: gsap.Context | null = null
 const isRevealed = computed(() => altar.phase === 'REVEALED' || altar.phase === 'EXPLORING')
 const activeRelic = computed(() => (altar.selectedRelic ? ALTAR_RELICS[altar.selectedRelic] : null))
 const prayers = computed(() => allGuestbook.value.slice(0, 4))
+const hitDigits = computed(() => String(browser.hits).padStart(6, '0'))
 
 const chainBg = `url("${deco('altar.chrome-chain').src}")`
 const pearlBg = `url("${deco('ornament.pearl-strand').src}")`
-const glitterBg = tex('glitter-tile')
+const grainBg = `url("${deco('assemblage.xerox-grain').src}")`
 
 const ERROR_CASCADE = [0, 1, 2, 3, 4, 5, 6]
+
+// Subtle mouse parallax (affects select depth layers only)
+const px = ref(0)
+const py = ref(0)
+function onPointerMove(e: PointerEvent) {
+  if (!isRevealed.value) return
+  px.value = (e.clientX / window.innerWidth - 0.5) * 2
+  py.value = (e.clientY / window.innerHeight - 0.5) * 2
+}
 
 function killTimeline() {
   if (gsapCtx) {
@@ -43,24 +58,11 @@ function killTimeline() {
   }
 }
 
-function centerAxis() {
-  gsap.set('.altar-arch, .altar-halo-wrap, .altar-core, .altar-pedestal, .off-cd', { xPercent: -50, yPercent: -50 })
-  gsap.set('.altar-filigree, .off-bedroom, .orn-garland', { xPercent: -50, yPercent: 0 })
-}
-
-function setFinalAltarPose() {
+function setFinalAssemblagePose() {
   if (!rootEl.value) return
   gsapCtx = gsap.context(() => {
-    centerAxis()
     gsap.set('.freeze-veil, .overload-cascade', { autoAlpha: 0 })
-    gsap.set('.altar-bg, .altar-arch, .altar-halo-wrap, .altar-core, .altar-pedestal, .altar-filigree', {
-      autoAlpha: 1,
-      x: 0,
-      y: 0,
-      scale: 1,
-      rotation: 0,
-    })
-    gsap.set('.altar-shard, .altar-offering, .altar-specimen, .altar-prayer, .altar-ornament', {
+    gsap.set('.z-ground, .z-type-back, .z-type-front, .z-layer', {
       autoAlpha: 1,
       x: 0,
       y: 0,
@@ -73,7 +75,7 @@ function playFiveStageCollapse() {
   killTimeline()
   if (!rootEl.value) return
 
-  // Stage 1: FREEZE — immediately cut music!
+  // Stage 1: FREEZE — cut music immediately
   pauseAudio()
   setCollapsePhase('FREEZE')
 
@@ -83,13 +85,12 @@ function playFiveStageCollapse() {
     setCollapsePhase('DETACH')
     setCollapsePhase('COLLAPSE')
     setCollapsePhase('REBIRTH')
-    setFinalAltarPose()
+    setFinalAssemblagePose()
     setCollapsePhase('REVEALED')
     return
   }
 
   gsapCtx = gsap.context(() => {
-    centerAxis()
     const tl = gsap.timeline({
       defaults: { ease: 'power2.out' },
       onComplete: () => {
@@ -97,119 +98,95 @@ function playFiveStageCollapse() {
       },
     })
 
-    // Initial states before timeline begins
+    // Reset initial states
     gsap.set('.freeze-veil', { autoAlpha: 1 })
-    gsap.set('.overload-card', { autoAlpha: 0, scale: 0.72, x: -30, y: 24 })
-    gsap.set('.altar-bg', { autoAlpha: 0 })
-    gsap.set('.altar-arch', { autoAlpha: 0, scaleY: 0.85 })
-    gsap.set('.altar-halo-wrap', { autoAlpha: 0, scale: 0.5, rotation: -35 })
-    gsap.set('.altar-core', { autoAlpha: 0, scale: 0.45, y: 60 })
-    gsap.set('.altar-pedestal, .altar-filigree', { autoAlpha: 0, y: 50 })
-    gsap.set('.altar-shard', { autoAlpha: 0, scale: 0.8 })
-    gsap.set('.altar-offering', { autoAlpha: 0, scale: 0.65 })
-    gsap.set('.altar-specimen', { autoAlpha: 0, scale: 0.6 })
-    gsap.set('.altar-prayer', { autoAlpha: 0, y: 36 })
-    gsap.set('.altar-ornament', { autoAlpha: 0, y: -32 })
+    gsap.set('.overload-card', { autoAlpha: 0, scale: 0.72, x: -24, y: 20 })
+    gsap.set('.z-ground', { autoAlpha: 0 })
+    gsap.set('.z-type-back, .z-type-front', { autoAlpha: 0, y: 30 })
+    gsap.set('.z-layer', { autoAlpha: 0, scale: 0.84 })
 
-    // ---------------------------------------------------------
-    // 1. FREEZE (0.0s -> 1.0s): tense frozen stasis, music cut
-    // ---------------------------------------------------------
-    tl.to('.freeze-frame', { scale: 1.008, duration: 0.95, ease: 'sine.inOut' }, 0)
+    // 1. FREEZE (0.0s -> 1.0s)
+    tl.to('.freeze-frame', { scale: 1.006, duration: 0.95, ease: 'sine.inOut' }, 0)
 
-    // ---------------------------------------------------------
-    // 2. OVERLOAD (1.0s -> 2.7s): cascading ERROR windows fan out
-    // ---------------------------------------------------------
+    // 2. OVERLOAD (1.0s -> 2.7s)
     tl.add(() => setCollapsePhase('OVERLOAD'), 1.0)
-    tl.to('.freeze-veil', { opacity: 0.55, duration: 0.4 }, 1.0)
+    tl.to('.freeze-veil', { opacity: 0.45, duration: 0.4 }, 1.0)
     tl.to(
       '.overload-card',
       {
         autoAlpha: 1,
         scale: 1,
-        x: (i) => (i - 3) * 34,
-        y: (i) => (i - 3) * 20,
-        rotation: (i) => (i - 3) * 2.4,
+        x: (i) => (i - 3) * 38,
+        y: (i) => (i - 3) * 22,
+        rotation: (i) => (i - 3) * 2.6,
         duration: 0.55,
-        stagger: 0.09,
-        ease: 'back.out(1.4)',
+        stagger: 0.08,
+        ease: 'back.out(1.3)',
       },
       1.05,
     )
-    tl.to('.altar-ornament', { autoAlpha: 0.85, y: -8, duration: 0.5, stagger: 0.06 }, 1.7)
 
-    // ---------------------------------------------------------
-    // 3. DETACH (2.7s -> 4.3s): elements lift & detach from grid
-    // ---------------------------------------------------------
+    // 3. DETACH (2.7s -> 4.3s): browser shards & relics detach in waves
     tl.add(() => setCollapsePhase('DETACH'), 2.7)
     tl.to(
       '.overload-card',
       {
-        x: (i) => (i % 2 === 0 ? -1 : 1) * (160 + i * 28),
-        y: (i) => (i - 3) * 46,
-        rotation: (i) => (i % 2 === 0 ? -10 : 10),
-        duration: 1.15,
+        x: (i) => (i % 2 === 0 ? -1 : 1) * (170 + i * 26),
+        y: (i) => (i - 3) * 44,
+        rotation: (i) => (i % 2 === 0 ? -12 : 11),
+        duration: 1.1,
         stagger: 0.06,
         ease: 'power2.inOut',
       },
       2.75,
     )
-    tl.to('.freeze-veil', { autoAlpha: 0, duration: 0.8 }, 2.9)
-    // Offerings & specimens detach into mid-air with deliberate staggered elevation
+    tl.to('.freeze-veil', { autoAlpha: 0, duration: 0.75 }, 2.9)
     tl.fromTo(
-      '.altar-offering',
-      { autoAlpha: 0, scale: 0.72, y: (i) => (i % 2 === 0 ? -70 : 70), x: (i) => (i < 2 ? -90 : 90) },
-      { autoAlpha: 0.9, scale: 0.92, y: (i) => (i % 2 === 0 ? -24 : 24), duration: 0.9, stagger: 0.12, ease: 'power2.out' },
-      3.1,
-    )
-    tl.fromTo(
-      '.altar-specimen',
-      { autoAlpha: 0, x: (i) => (i === 0 ? -120 : 120), rotation: (i) => (i === 0 ? -24 : 24) },
-      { autoAlpha: 0.88, x: (i) => (i === 0 ? -36 : 36), duration: 0.85, stagger: 0.14 },
-      3.3,
+      '.z-debris',
+      { autoAlpha: 0, y: -40, scale: 0.9 },
+      { autoAlpha: 0.92, y: 0, scale: 1, duration: 0.85, stagger: 0.1, ease: 'power2.out' },
+      3.15,
     )
 
-    // ---------------------------------------------------------
-    // 4. COLLAPSE (4.3s -> 6.0s): shell fractures, choreographed 3-wave convergence
-    // ---------------------------------------------------------
+    // 4. COLLAPSE (4.3s -> 6.0s): void-black zine ground & oversized condensed type slam in
     tl.add(() => setCollapsePhase('COLLAPSE'), 4.3)
     tl.to(
       '.overload-card',
       {
         autoAlpha: 0,
-        scale: 0.55,
-        x: (i) => (i % 2 === 0 ? -360 : 360),
+        scale: 0.5,
+        x: (i) => (i % 2 === 0 ? -380 : 380),
         y: (i) => (i < 3 ? -220 : 220),
-        duration: 0.95,
+        duration: 0.9,
         stagger: 0.05,
         ease: 'power3.in',
       },
       4.35,
     )
-    // Wave 1: luminous sanctuary backdrop + outer broken browser shards anchor corners
-    tl.to('.altar-bg', { autoAlpha: 1, duration: 1.1, ease: 'power2.inOut' }, 4.4)
+    tl.to('.z-ground', { autoAlpha: 1, duration: 0.95, ease: 'power2.inOut' }, 4.4)
+    tl.to('.z-type-back', { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out' }, 4.75)
     tl.fromTo(
-      '.altar-shard',
-      { autoAlpha: 0, scale: 1.18, x: (i) => (i % 2 === 0 ? -80 : 80), y: (i) => (i < 2 ? -60 : 60) },
-      { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: 1.0, stagger: 0.1, ease: 'power3.out' },
-      4.7,
+      '.z-core',
+      { autoAlpha: 0, scale: 1.12, x: -50, y: 30 },
+      { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: 1.0, ease: 'power3.out' },
+      5.05,
     )
-    // Wave 2: central sanctuary axis draws inward
-    tl.to('.altar-arch', { autoAlpha: 1, scaleY: 1, duration: 1.0, ease: 'power3.out' }, 4.9)
-    tl.to('.altar-halo-wrap', { autoAlpha: 1, scale: 1, rotation: 0, duration: 1.2, ease: 'power3.out' }, 5.05)
 
-    // ---------------------------------------------------------
-    // 5. REBIRTH (6.0s -> 8.1s): full Maximalist Digital Altar settles
-    // ---------------------------------------------------------
+    // 5. REBIRTH (6.0s -> 8.2s): dense asymmetric assemblage locks into layered zine collage
     tl.add(() => setCollapsePhase('REBIRTH'), 6.0)
-    // Core Sacred Metal Heart & Chrome Pedestal rise into focus
-    tl.to('.altar-pedestal', { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out' }, 6.05)
-    tl.to('.altar-core', { autoAlpha: 1, scale: 1, y: 0, duration: 1.1, ease: 'back.out(1.45)' }, 6.15)
-    tl.to('.altar-filigree', { autoAlpha: 1, y: 0, duration: 0.85, ease: 'power2.out' }, 6.4)
-    // Offerings, specimens, prayers & ornaments lock cleanly into symmetrical maximalist hierarchy
-    tl.to('.altar-offering', { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: 0.95, stagger: 0.1, ease: 'power3.out' }, 6.45)
-    tl.to('.altar-specimen', { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: 0.9, stagger: 0.12, ease: 'power3.out' }, 6.65)
-    tl.to('.altar-prayer', { autoAlpha: 1, y: 0, duration: 0.85, stagger: 0.12, ease: 'power2.out' }, 6.85)
-    tl.to('.altar-ornament', { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08, ease: 'power2.out' }, 7.0)
+    tl.fromTo(
+      '.z-photo',
+      { autoAlpha: 0, scale: 0.82, y: (i) => (i % 2 === 0 ? -36 : 36) },
+      { autoAlpha: 1, scale: 1, y: 0, duration: 0.9, stagger: 0.1, ease: 'power3.out' },
+      6.05,
+    )
+    tl.to('.z-type-front', { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power2.out' }, 6.4)
+    tl.fromTo(
+      '.z-meta, .z-deco',
+      { autoAlpha: 0, scale: 0.86, y: 18 },
+      { autoAlpha: 1, scale: 1, y: 0, duration: 0.85, stagger: 0.06, ease: 'power2.out' },
+      6.5,
+    )
   }, rootEl.value)
 }
 
@@ -224,7 +201,7 @@ function returnToAct01() {
 onMounted(async () => {
   await nextTick()
   if (altar.phase === 'REVEALED' || altar.phase === 'EXPLORING') {
-    setFinalAltarPose()
+    setFinalAssemblagePose()
   } else {
     playFiveStageCollapse()
   }
@@ -244,22 +221,27 @@ onBeforeUnmount(() => killTimeline())
 <template>
   <div
     ref="rootEl"
-    class="altar-scene"
+    class="zine-scene"
     data-act="ACT_03"
     :data-collapse-phase="altar.phase"
+    :style="{ '--px': px, '--py': py }"
     v-bind="layerAttrs('chrome', 'altar.root')"
+    @pointermove="onPointerMove"
   >
     <!-- ===========================================================
-         MAXIMALIST DIGITAL ALTAR BACKDROP (layered pink + chrome + cyber-grunge)
+         GROUND: VOID BLACK + XEROX GRAIN + HOT PINK FLASH POCKET + VINTAGE PAPER SLAB
          =========================================================== -->
-    <div class="altar-bg" :style="{ '--glitter': glitterBg }" aria-hidden="true">
-      <div class="bg-rad" />
-      <div class="bg-grid-pink" />
-      <div class="bg-glitter" />
+    <div class="z-ground" aria-hidden="true">
+      <div class="zg-void" />
+      <div class="zg-hotpink-bleed" />
+      <div class="zg-red-burn" />
+      <div class="zg-paper-slab" />
+      <div class="zg-xerox" :style="{ backgroundImage: grainBg }" />
+      <div class="zg-scanlines" />
     </div>
 
     <!-- ===========================================================
-         STAGE 1: FREEZE VEIL (snapshot stasis before overload)
+         STAGE 1: FREEZE VEIL
          =========================================================== -->
     <div class="freeze-veil" aria-hidden="true">
       <div class="freeze-frame">
@@ -275,7 +257,7 @@ onBeforeUnmount(() => killTimeline())
     </div>
 
     <!-- ===========================================================
-         STAGE 2: OVERLOAD — CASCADING HOLOGRAPHIC ERROR WINDOWS
+         STAGE 2: OVERLOAD — CASCADING BOOTLEG ERROR WINDOWS
          =========================================================== -->
     <div class="overload-cascade" aria-hidden="true">
       <div v-for="i in ERROR_CASCADE" :key="i" class="overload-card">
@@ -291,211 +273,222 @@ onBeforeUnmount(() => killTimeline())
     </div>
 
     <!-- ===========================================================
-         STAGE 4-5: DIGITAL ALTAR — INDEPENDENT INHERITED DOM LAYERS
+         DIGITAL SHRINE ASSEMBLAGE (ASYMMETRIC MULTI-LAYERED ZINE COLLAGE)
          =========================================================== -->
-    <div class="altar-stage">
-      <!-- Top Pearls & Silver Chrome Chains -->
-      <div class="altar-ornament orn-chains" :style="{ backgroundImage: chainBg }" aria-hidden="true" />
-      <div class="altar-ornament orn-pearls" :style="{ backgroundImage: pearlBg }" aria-hidden="true" />
-      <img
-        class="altar-ornament orn-garland hide-m"
-        :src="deco('ornament.pearl-garland').src"
-        alt=""
-        v-bind="layerAttrs('deco', 'altar.pearl-garland', { asset: 'ornament.pearl-garland' })"
-      />
-      <button
-        class="altar-ornament orn-bow-l"
-        aria-label="Inspect Pearls and Ribbons"
-        @click="selectRelic('pearls_ribbons')"
-        v-bind="layerAttrs('deco', 'altar.bow-l', { asset: 'ornament.ribbon-bow' })"
-      >
-        <img :src="deco('ornament.ribbon-bow').src" alt="" />
-      </button>
-      <button
-        class="altar-ornament orn-bow-r"
-        aria-label="Inspect Pearls and Ribbons"
-        @click="selectRelic('pearls_ribbons')"
-        v-bind="layerAttrs('deco', 'altar.bow-r', { asset: 'ornament.ribbon-bow-lilac' })"
-      >
-        <img :src="deco('ornament.ribbon-bow-lilac').src" alt="" />
-      </button>
-
-      <!-- Peripheral Damaged Browser Window Shards (inherited from BrowserShell) -->
-      <button
-        class="altar-shard shard-tl hide-m"
-        data-relic="browser_shards"
-        @click="selectRelic('browser_shards')"
-        v-bind="layerAttrs('window', 'altar.shard.tl')"
-      >
-        <div class="sh-bar"><span>MY LITTLE PAGE — [CACHED]</span><span>×</span></div>
-        <div class="sh-body">
-          <span class="sh-url">http://www.mimi-pearl.y2k.net/index.html</span>
-          <span class="sh-tag">INTEGRITY 00%</span>
-        </div>
-      </button>
-
-      <button
-        class="altar-shard shard-tr hide-m"
-        data-relic="browser_shards"
-        @click="selectRelic('browser_shards')"
-        v-bind="layerAttrs('window', 'altar.shard.tr')"
-      >
-        <div class="sh-bar"><span>ARCHIVE (1) — ERROR</span><span>×</span></div>
-        <div class="sh-body">
-          <span class="sh-err">✕ SESSION RESTORED</span>
-          <span class="sh-tag">RELIC_MOUNTED</span>
-        </div>
-      </button>
-
-      <button
-        class="altar-shard shard-bl hide-m"
-        data-relic="browser_shards"
-        @click="selectRelic('browser_shards')"
-        v-bind="layerAttrs('window', 'altar.shard.bl')"
-      >
-        <div class="sh-bar"><span>FAVORITES (12)</span><span>×</span></div>
-        <div class="sh-body">
-          <span class="sh-url">6 visible · 6 consecrated</span>
-        </div>
-      </button>
-
-      <button
-        class="altar-shard shard-br hide-m"
-        data-relic="browser_shards"
-        @click="selectRelic('browser_shards')"
-        v-bind="layerAttrs('window', 'altar.shard.br')"
-      >
-        <div class="sh-bar"><span>GUESTBOOK.LOG</span><span>×</span></div>
-        <div class="sh-body">
-          <span class="sh-url">{{ allGuestbook.length }} prayers archived ♡</span>
-        </div>
-      </button>
-
-      <!-- Central Shrine Niche Architecture -->
-      <div class="altar-arch" aria-hidden="true" v-bind="layerAttrs('chrome', 'altar.arch')">
-        <div class="arch-echo e1" />
-        <div class="arch-echo e2" />
-        <div class="arch-echo e3" />
+    <div class="assemblage">
+      <!-- LAYER A (z: 4): OVERSIZED CONDENSED TYPOGRAPHY BEHIND PHOTOS -->
+      <div class="z-type-back" aria-hidden="true">
+        <div class="mega-word mw-holy">HOLY</div>
+        <div class="mega-word mw-error">ERROR</div>
       </div>
 
-      <!-- Rotating Cyber-Halo -->
-      <div class="altar-halo-wrap" aria-hidden="true" v-bind="layerAttrs('deco', 'altar.cyber-halo', { asset: 'altar.cyber-halo' })">
-        <img class="altar-halo" :src="deco('altar.cyber-halo').src" alt="" />
+      <!-- VERTICAL ROTATED MARGIN TYPOGRAPHY -->
+      <div class="z-layer z-meta vert-left hide-m" aria-hidden="true">
+        DIGITAL SHRINE ASSEMBLAGE // ARCHIVE-2004 // SESSION_0x03 // DO NOT LOG OFF
+      </div>
+      <div class="z-layer z-meta vert-right hide-m" aria-hidden="true">
+        [01-04] SE04-HOLY-ERR-001 // INTEGRITY:00% // CONDITION:CONSECRATED
       </div>
 
-      <!-- CORE SACRED RELIC: Sacred Metal Heart (inherited from heart button / chrome heart) -->
+      <!-- LAYER B (z: 10-16): INHERITED BROWSER WRECKAGE & PHOTO RELICS -->
+
+      <!-- 1. CORE FOCAL RELIC (asymmetric off-center left-mid): PINK CRT RELIQUARY -->
       <button
-        class="altar-core"
+        class="z-layer z-core relic-crt"
         data-testid="relic-sacred_heart"
-        aria-label="Inspect Sacred Metal Heart"
+        aria-label="Inspect Core Relic — Pink CRT Reliquary"
+        @click="selectRelic('offering_desk')"
+        v-bind="layerAttrs('image', 'altar.core.crt')"
+      >
+        <div class="crt-chrome-strip">
+          <span>MY LITTLE PAGE — PINKSCAPE 6.0</span>
+          <span>_ □ ×</span>
+        </div>
+        <div class="crt-img-wrap">
+          <img :src="IMG.photos.desk.src" alt="Pink translucent CRT computer desk" />
+          <div class="crt-scan" aria-hidden="true" />
+        </div>
+        <span class="acid-stamp">CORE RELIC // 001</span>
+        <span class="mono-cap">DESK_2004.JPG · 1200×896 · PINNED</span>
+      </button>
+
+      <!-- 2. TORN TALL PHOTO RELIC (upper-right, overlapping giant 'HOLY'): BEDROOM -->
+      <button
+        class="z-layer z-photo relic-bedroom"
+        data-testid="relic-offering_bedroom"
+        @click="selectRelic('offering_bedroom')"
+        v-bind="layerAttrs('image', 'altar.offering.bedroom')"
+      >
+        <img :src="IMG.hero.src" alt="Pink canopy bedroom illustration" />
+        <span class="raw-tag pink-tag">MY_LITTLE_ROOM.HTM</span>
+      </button>
+
+      <!-- 3. LARGE JAGGED FLASH CUTOUT (lower-right): DECO FLIP PHONE -->
+      <button
+        class="z-layer z-photo relic-phone"
+        data-testid="relic-offering_phone"
+        @click="selectRelic('offering_phone')"
+        v-bind="layerAttrs('image', 'altar.offering.phone')"
+      >
+        <img :src="IMG.photos.phone.src" alt="Rhinestone pink flip phone" />
+        <span class="raw-tag blue-tag">200_RHINESTONES // UNREAD</span>
+      </button>
+
+      <!-- 4. INTIMATE UPPER-LEFT SCAN CLUSTER: MOCHI KITTEN + XEROX SHADOW -->
+      <button
+        class="z-layer z-photo relic-mochi"
+        data-testid="relic-offering_mochi"
+        @click="selectRelic('offering_mochi')"
+        v-bind="layerAttrs('image', 'altar.offering.mochi')"
+      >
+        <img class="mochi-ghost" :src="IMG.photos.kitten.thumb" alt="" aria-hidden="true" />
+        <img class="mochi-main" :src="IMG.photos.kitten.thumb" alt="Mochi white kitten" />
+        <span class="tape-strip">MOCHI.JPG ♡</span>
+      </button>
+
+      <!-- 5. BOOTLEG HOT-PINK XEROX PORTRAIT CUTOUT (mid-left, overlapping CRT) -->
+      <button
+        class="z-layer z-photo relic-avatar hide-m"
         @click="selectRelic('sacred_heart')"
-        v-bind="layerAttrs('deco', 'altar.core.heart', { asset: 'altar.sacred-metal-heart' })"
+        v-bind="layerAttrs('image', 'altar.offering.avatar')"
       >
-        <img :src="deco('altar.sacred-metal-heart').src" alt="Sacred Metal Heart" />
-        <span class="relic-pip">CORE RELIC</span>
+        <img :src="IMG.avatar.thumb" alt="mimi avatar xerox scan" />
+        <span class="raw-tag dark-tag">~*PINKPEARL_MIMI*~</span>
       </button>
 
-      <!-- Chrome Pedestal & Cyber-Sigilism Filigree -->
-      <div class="altar-pedestal" aria-hidden="true" v-bind="layerAttrs('deco', 'altar.pedestal', { asset: 'altar.chrome-pedestal' })">
-        <img :src="deco('altar.chrome-pedestal').src" alt="" />
-      </div>
-      <div class="altar-filigree" aria-hidden="true" v-bind="layerAttrs('deco', 'altar.filigree', { asset: 'altar.chrome-filigree' })">
-        <img :src="deco('altar.chrome-filigree').src" alt="" />
-      </div>
-
-      <!-- FLANKING SPECIMENS (inherited from Butterfly GIFs) -->
+      <!-- 6. NARROW HORIZONTAL STRIP CROP (lower-mid): VANITY MIRROR -->
       <button
-        class="altar-specimen spec-l"
-        data-testid="relic-butterfly_specimen"
-        aria-label="Inspect Butterfly Specimen"
-        @click="selectRelic('butterfly_specimen')"
-        v-bind="layerAttrs('deco', 'altar.specimen.l', { asset: 'intrusion.butterfly-specimen' })"
+        class="z-layer z-photo relic-vanity hide-m"
+        @click="selectRelic('offering_phone')"
+        v-bind="layerAttrs('image', 'altar.offering.vanity')"
       >
-        <img :src="deco('intrusion.butterfly-specimen').src" alt="Butterfly Specimen" />
-      </button>
-      <button
-        class="altar-specimen spec-r"
-        aria-label="Inspect Butterfly Specimen"
-        @click="selectRelic('butterfly_specimen')"
-        v-bind="layerAttrs('deco', 'altar.specimen.r', { asset: 'intrusion.butterfly-specimen' })"
-      >
-        <img :src="deco('intrusion.butterfly-specimen').src" alt="Butterfly Specimen" />
+        <img :src="IMG.photos.vanity.thumb" alt="Heart mirror vanity" />
+        <span class="raw-tag silver-tag">VANITY_SCAN_04</span>
       </button>
 
-      <!-- FLOATING CD OFFERING (inherited from CD Player) -->
+      <!-- 7. INHERITED BROWSER DEBRIS: SLICED URL BAR + BOOKMARKS + TABS -->
       <button
-        class="altar-offering off-cd"
+        class="z-layer z-debris debris-url"
+        @click="selectRelic('browser_shards')"
+        v-bind="layerAttrs('window', 'altar.debris.url')"
+      >
+        <span class="du-lbl">ADDRESS</span>
+        <span class="du-val">http://www.mimi-pearl.y2k.net/index.html?session=0x03</span>
+        <span class="du-go">GO</span>
+      </button>
+
+      <button
+        class="z-layer z-debris debris-tabs hide-m"
+        @click="selectRelic('browser_shards')"
+        v-bind="layerAttrs('window', 'altar.debris.tabs')"
+      >
+        <span class="dt-tab on">MY LITTLE PAGE ×</span>
+        <span class="dt-tab">ARCHIVE (1) ×</span>
+        <span class="dt-tab">FAVORITES (12) ×</span>
+      </button>
+
+      <!-- 8. INHERITED VISITOR COUNTER + MINI PLAYER LCD HARDWARE BLOCK (lower-left) -->
+      <button
+        class="z-layer z-debris debris-hardware"
+        @click="selectRelic('floating_cd')"
+        v-bind="layerAttrs('widget', 'altar.debris.hardware')"
+      >
+        <div class="hw-counter">
+          <small>VISITOR_LOG</small>
+          <strong>{{ hitDigits }}</strong>
+        </div>
+        <div class="hw-lcd">
+          <span>♪ {{ track.title }} — {{ track.artist }}</span>
+          <em>{{ player.playing ? 'PLAYING ECHO' : 'CLICK TO PLAY' }}</em>
+        </div>
+      </button>
+
+      <!-- 9. FLOATING SHATTERED CD OFFERING (overlapping CRT lower-right edge) -->
+      <button
+        class="z-layer z-photo relic-cd"
         data-testid="relic-floating_cd"
         aria-label="Inspect Floating CD Offering"
         @click="selectRelic('floating_cd')"
         v-bind="layerAttrs('widget', 'altar.offering.cd', { asset: 'intrusion.shattered-cd' })"
       >
-        <div class="cd-stack" :class="{ spin: player.playing }">
-          <img class="cd-shatter" :src="deco('intrusion.shattered-cd').src" alt="" />
-          <img class="cd-center" :src="track.cover.thumb" alt="" />
+        <div class="cd-wrap" :class="{ spin: player.playing }">
+          <img class="cd-disc" :src="deco('intrusion.shattered-cd').src" alt="" />
+          <img class="cd-art" :src="track.cover.thumb" alt="" />
         </div>
-        <span class="off-lbl">MIXTAPE OFFERING ♪</span>
+        <span class="raw-tag pink-tag">CD-R // 2004</span>
       </button>
 
-      <!-- SACRED PHOTO OFFERINGS (inherited from Favorite Photos & Hero) -->
+      <!-- 10. PRIVATE PRAYERS (INHERITED GUESTBOOK — RAW OVERLAPPING XEROX STRIPS) -->
       <button
-        class="altar-offering off-mochi"
-        data-testid="relic-offering_mochi"
-        @click="selectRelic('offering_mochi')"
-        v-bind="layerAttrs('image', 'altar.offering.mochi')"
-      >
-        <img :src="IMG.photos.kitten.thumb" alt="Mochi offering" />
-        <span class="off-lbl">MOCHI.JPG</span>
-      </button>
-
-      <button
-        class="altar-offering off-phone"
-        data-testid="relic-offering_phone"
-        @click="selectRelic('offering_phone')"
-        v-bind="layerAttrs('image', 'altar.offering.phone')"
-      >
-        <img :src="IMG.photos.phone.thumb" alt="Deco flip phone offering" />
-        <span class="off-lbl">DECO_PHONE</span>
-      </button>
-
-      <button
-        class="altar-offering off-bedroom"
-        data-testid="relic-offering_bedroom"
-        @click="selectRelic('offering_bedroom')"
-        v-bind="layerAttrs('image', 'altar.offering.bedroom')"
-      >
-        <img :src="IMG.hero.thumb" alt="Pink canopy bedroom offering" />
-        <span class="off-lbl">MY_LITTLE_ROOM</span>
-      </button>
-
-      <button
-        class="altar-offering off-desk hide-m"
-        @click="selectRelic('offering_desk')"
-        v-bind="layerAttrs('image', 'altar.offering.desk')"
-      >
-        <img :src="IMG.photos.desk.thumb" alt="Pink CRT desk offering" />
-        <span class="off-lbl">PINK_CRT.JPG</span>
-      </button>
-
-      <!-- PRIVATE PRAYERS (inherited from Guestbook entries) -->
-      <button
-        class="altar-prayer pr-l"
+        class="z-layer z-meta relic-prayer-1"
         data-testid="relic-private_prayers"
         @click="selectRelic('private_prayers')"
-        v-bind="layerAttrs('text', 'altar.prayer.left')"
+        v-bind="layerAttrs('text', 'altar.prayer.1')"
       >
-        <span class="pr-head">PRAYER // {{ prayers[0]?.name }}</span>
+        <div class="rp-code">[PRAYER_01 // {{ prayers[0]?.name }}]</div>
         <p>“{{ prayers[0]?.message }}”</p>
       </button>
 
       <button
-        class="altar-prayer pr-r hide-m"
+        class="z-layer z-meta relic-prayer-2 hide-m"
         @click="selectRelic('private_prayers')"
-        v-bind="layerAttrs('text', 'altar.prayer.right')"
+        v-bind="layerAttrs('text', 'altar.prayer.2')"
       >
-        <span class="pr-head">PRAYER // {{ prayers[1]?.name }}</span>
+        <div class="rp-code">[PRAYER_02 // {{ prayers[1]?.name }}]</div>
         <p>“{{ prayers[1]?.message }}”</p>
       </button>
+
+      <!-- LAYER C (z: 22-30): MIXED-MATERIAL ASSEMBLAGE DECORATIONS WEAVING OVER & UNDER -->
+
+      <!-- Draped Diagonal Dirty Silver Chain & Pearl Strand -->
+      <div class="z-layer z-deco chain-diag-1" :style="{ backgroundImage: chainBg }" aria-hidden="true" />
+      <div class="z-layer z-deco chain-diag-2 hide-m" :style="{ backgroundImage: chainBg }" aria-hidden="true" />
+      <div class="z-layer z-deco pearl-slash hide-m" :style="{ backgroundImage: pearlBg }" aria-hidden="true" />
+
+      <!-- Silver Metal Heart Shard (raw metallic relic, NOT a glowing pastel centerpiece) -->
+      <button
+        class="z-layer z-deco relic-heart-shard"
+        aria-label="Inspect Metal Heart Shard"
+        @click="selectRelic('sacred_heart')"
+        v-bind="layerAttrs('deco', 'altar.heart-shard', { asset: 'intrusion.metal-heart-shard' })"
+      >
+        <img :src="deco('intrusion.metal-heart-shard').src" alt="" />
+      </button>
+
+      <!-- Translucent Butterfly Specimen + ACT 01 Pixel GIF Ghosts -->
+      <button
+        class="z-layer z-deco relic-specimen"
+        data-testid="relic-butterfly_specimen"
+        aria-label="Inspect Butterfly Specimen"
+        @click="selectRelic('butterfly_specimen')"
+        v-bind="layerAttrs('deco', 'altar.specimen', { asset: 'intrusion.butterfly-specimen' })"
+      >
+        <img :src="deco('intrusion.butterfly-specimen').src" alt="" />
+      </button>
+
+      <img class="z-layer z-deco gif-ghost-1" :src="deco('pixel.butterfly').src" alt="" aria-hidden="true" />
+      <img class="z-layer z-deco gif-ghost-2" :src="deco('pixel.heart-beat').src" alt="" aria-hidden="true" />
+      <img class="z-layer z-deco bow-cutout" :src="deco('ornament.ribbon-bow').src" alt="" aria-hidden="true" />
+
+      <!-- Zine Graphic Collisions: Wireframe Globe, Barcode, Barbed Chrome, Cyber-Sigil -->
+      <img class="z-layer z-deco zine-globe hide-m" :src="deco('assemblage.wireframe-globe').src" alt="" aria-hidden="true" />
+      <img class="z-layer z-deco zine-barcode" :src="deco('assemblage.barcode-relic').src" alt="" aria-hidden="true" />
+      <img class="z-layer z-deco zine-barbed hide-m" :src="deco('assemblage.barbed-chrome').src" alt="" aria-hidden="true" />
+      <img class="z-layer z-deco zine-sigil" :src="deco('assemblage.cyber-sigil').src" alt="" aria-hidden="true" />
+
+      <!-- Brutalist Monospace System Telemetry Block (upper-left void pocket) -->
+      <div class="z-layer z-meta sys-block hide-m" aria-hidden="true">
+        <div>[01-02] E [3V3R51NC3]</div>
+        <div>SE04-ARCHIVE-2004</div>
+        <div>INTEGRITY // 00%</div>
+        <div class="sys-green">CONDITION: CONSECRATED</div>
+        <div class="sys-pink">HTML_RELICS: MOUNTED</div>
+      </div>
+
+      <!-- LAYER D (z: 32): FOREGROUND CROPPED TYPOGRAPHY OVERLAPPING PHOTOS -->
+      <div class="z-type-front" aria-hidden="true">
+        <span class="front-slash">NO. 001 // BOOTLEG RELIC</span>
+      </div>
     </div>
 
     <!-- ===========================================================
@@ -507,19 +500,22 @@ onBeforeUnmount(() => killTimeline())
     </div>
 
     <!-- ===========================================================
-         REVEAL TITLE CARD (shown when phase === 'REVEALED')
+         REVEAL OVERLAY (Brutalist Zine Poster Masthead — NOT a rounded mobile card!)
          =========================================================== -->
     <Transition name="page">
       <div v-if="altar.phase === 'REVEALED'" class="reveal-overlay" data-testid="altar-reveal-overlay">
-        <div class="reveal-card">
-          <div class="rv-num">NO. 001 // DIGITAL ALTAR · ARCHIVE-2004</div>
+        <div class="reveal-slab">
+          <div class="rv-top">
+            <span class="rv-num">NO. 001 // DIGITAL SHRINE ASSEMBLAGE · 2004</span>
+            <span class="rv-code">0x03</span>
+          </div>
           <h1 class="rv-title">HOLY ERROR</h1>
           <p class="rv-quote">“EVERYTHING WE LOVED ONLINE BECOMES A RELIC.”</p>
           <div class="rv-actions">
-            <button class="gloss-btn rv-enter" data-testid="enter-the-altar" @click="enterAltarExplore">
-              ✧ ENTER THE ALTAR ✧
+            <button class="z-btn hot" data-testid="enter-the-altar" @click="enterAltarExplore">
+              ENTER THE ALTAR →
             </button>
-            <button class="gloss-btn silver sm" data-testid="replay-collapse" @click="replayCollapse">
+            <button class="z-btn ghost" data-testid="replay-collapse" @click="replayCollapse">
               ↻ REPLAY COLLAPSE
             </button>
           </div>
@@ -528,42 +524,38 @@ onBeforeUnmount(() => killTimeline())
     </Transition>
 
     <!-- ===========================================================
-         MINIMAL TOP BAR (once exploring the altar)
+         MINIMAL BRUTALIST TOP BAR (when exploring)
          =========================================================== -->
     <header v-if="altar.phase === 'EXPLORING'" class="explore-bar" data-testid="altar-explore-bar">
       <div class="eb-left">
         <strong>HOLY ERROR</strong>
-        <span class="hide-m">NO. 001 // DIGITAL ALTAR</span>
+        <span class="hide-m">NO. 001 // DIGITAL SHRINE ASSEMBLAGE</span>
       </div>
-      <div class="eb-hint hide-m">click any relic or offering to inspect ♡</div>
+      <div class="eb-hint hide-m">[CLICK ANY RELIC / PHOTO / DEBRIS TO INSPECT]</div>
       <div class="eb-btns">
-        <button class="gloss-btn silver sm" data-testid="replay-collapse-bar" @click="replayCollapse">↻ REPLAY</button>
-        <button class="gloss-btn sm" data-testid="return-act01" @click="returnToAct01">← ACT 01</button>
+        <button class="z-btn ghost sm" data-testid="replay-collapse-bar" @click="replayCollapse">↻ REPLAY</button>
+        <button class="z-btn hot sm" data-testid="return-act01" @click="returnToAct01">← ACT 01</button>
       </div>
     </header>
 
     <!-- ===========================================================
-         RELIC INSPECTOR MODAL (when visitor clicks any offering)
+         RELIC INSPECTOR MODAL (raw archival zine dossier)
          =========================================================== -->
     <Transition name="page">
       <div v-if="activeRelic" class="relic-modal-bg" data-testid="relic-inspector" @click.self="selectRelic(null)">
-        <section class="relic-modal panel silver">
-          <header class="panel-bar">
-            <img class="ico" :src="deco('pixel.sparkle').src" alt="" />
-            <span class="ttl">RELIC INSPECTOR — {{ activeRelic.name }}</span>
-            <span class="panel-btns">
-              <button aria-label="close relic" @click="selectRelic(null)">✕</button>
-            </span>
+        <section class="relic-modal">
+          <header class="rm-bar">
+            <span>RELIC_DOSSIER // {{ activeRelic.name }}</span>
+            <button aria-label="close relic" @click="selectRelic(null)">✕</button>
           </header>
-          <div class="panel-body rm-body">
+          <div class="rm-body">
             <div class="rm-inherit">
-              <div><small>ORIGIN</small><strong>{{ activeRelic.originLabel }}</strong></div>
+              <div><small>ACT 01/02 ORIGIN</small><strong>{{ activeRelic.originLabel }}</strong></div>
               <span class="rm-arrow">→</span>
-              <div><small>ALTAR FORM</small><strong>{{ activeRelic.relicLabel }}</strong></div>
+              <div><small>ASSEMBLAGE FORM</small><strong>{{ activeRelic.relicLabel }}</strong></div>
             </div>
             <p class="rm-quote">“{{ activeRelic.inscription }}”</p>
 
-            <!-- Live guestbook prayers when inspecting Private Prayers -->
             <div v-if="activeRelic.id === 'private_prayers'" class="rm-prayers">
               <div v-for="g in prayers" :key="g.id" class="rm-p-item">
                 <strong>{{ g.name }}</strong>
@@ -571,9 +563,8 @@ onBeforeUnmount(() => killTimeline())
               </div>
             </div>
 
-            <!-- Music-box echo control when inspecting Floating CD -->
             <div v-if="activeRelic.canPlayAudio" class="rm-audio">
-              <button class="gloss-btn sm" @click="toggleAudio">
+              <button class="z-btn hot sm" @click="toggleAudio">
                 {{ player.playing ? '❚❚ PAUSE MUSIC-BOX ECHO' : '► PLAY MUSIC-BOX ECHO ♪' }}
               </button>
               <small>{{ track.title }} — {{ track.artist }}</small>
@@ -586,610 +577,892 @@ onBeforeUnmount(() => killTimeline())
 </template>
 
 <style scoped>
-.altar-scene {
+.zine-scene {
+  --void: #09070d;
+  --silver: #c9c7d4;
+  --hotpink: #ff1787;
+  --lilac: #c084ff;
+  --paper: #f2ede4;
+  --eblue: #1e7bff;
+  --agreen: #a6ff2e;
+  --dred: #8a0d32;
+  --f-cond: 'Anton', Impact, sans-serif;
+  --f-mono: 'IBM Plex Mono', monospace;
+
   position: relative;
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
-  background: #23112e;
-  color: var(--ink);
+  background: var(--void);
+  color: var(--paper);
   user-select: none;
 }
 
-/* Backdrop: vibrant cyberfeminine pink + iridescent chrome sanctuary */
-.altar-bg {
+/* =========================================================
+   GROUND: VOID BLACK + HOT PINK BURN + VINTAGE PAPER SLAB
+   ========================================================= */
+.z-ground {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 1;
 }
-.bg-rad {
+.zg-void {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 50% 44%, rgba(255, 240, 250, 0.96) 0%, rgba(255, 166, 222, 0.9) 28%, rgba(190, 142, 245, 0.82) 56%, rgba(44, 22, 68, 0.96) 100%);
+  background: var(--void);
 }
-.bg-grid-pink {
+.zg-hotpink-bleed {
+  position: absolute;
+  right: -8%;
+  top: 6%;
+  width: 56vw;
+  height: 62vh;
+  background: radial-gradient(ellipse at 55% 45%, rgba(255, 23, 135, 0.58) 0%, rgba(138, 13, 50, 0.34) 44%, transparent 72%);
+  filter: contrast(1.4);
+}
+.zg-red-burn {
+  position: absolute;
+  left: -6%;
+  bottom: -8%;
+  width: 44vw;
+  height: 44vh;
+  background: radial-gradient(circle, rgba(138, 13, 50, 0.45) 0%, transparent 68%);
+}
+.zg-paper-slab {
+  position: absolute;
+  left: -2%;
+  top: 12%;
+  width: 34vw;
+  height: 52vh;
+  background: var(--paper);
+  opacity: 0.94;
+  clip-path: polygon(0 4%, 92% 0, 96% 24%, 88% 49%, 98% 78%, 82% 100%, 0 96%);
+  transform: rotate(-3deg);
+}
+.zg-xerox {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 82%);
+  background-size: 180px 180px;
+  opacity: 0.72;
+  mix-blend-mode: screen;
 }
-.bg-glitter {
+.zg-scanlines {
   position: absolute;
   inset: 0;
-  background-image: var(--glitter);
-  background-size: 160px 160px;
-  opacity: 0.7;
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px);
 }
 
-/* Stage 1: FREEZE veil */
+/* =========================================================
+   STAGE 1-2: FREEZE & OVERLOAD
+   ========================================================= */
 .freeze-veil {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  z-index: 50;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, rgba(255, 209, 236, 0.94), rgba(233, 217, 255, 0.94));
+  background: rgba(15, 8, 22, 0.92);
   pointer-events: none;
 }
 .freeze-frame {
-  width: min(720px, 90vw);
-  border: 2px solid var(--pink-500);
-  border-radius: 10px;
-  background: #fff4fb;
-  box-shadow: 0 24px 50px -16px rgba(100, 20, 80, 0.55);
-  overflow: hidden;
+  width: min(700px, 90vw);
+  border: 2px solid var(--hotpink);
+  background: #1a0d1f;
+  box-shadow: 0 24px 60px rgba(255, 23, 135, 0.35);
 }
 .ff-bar {
   display: flex;
   justify-content: space-between;
   padding: 6px 10px;
-  background: var(--chrome-pink);
+  background: var(--hotpink);
   color: #fff;
-  font: 700 10px var(--f-pixel);
-  text-shadow: 1px 1px 0 var(--pink-700);
+  font: 700 10px var(--f-mono);
 }
 .ff-body {
   position: relative;
-  height: 300px;
+  height: 290px;
   display: grid;
   place-items: center;
-  background: #ffe8f5;
 }
 .ff-ghost {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.45;
-  filter: saturate(0.6) contrast(1.1);
+  opacity: 0.38;
+  filter: grayscale(0.7) contrast(1.4);
 }
 .ff-label {
   position: absolute;
-  padding: 8px 16px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 2px solid var(--pink-500);
-  border-radius: 999px;
-  font: 700 12px var(--f-pixel);
-  color: var(--pink-700);
+  padding: 7px 14px;
+  background: var(--void);
+  border: 1.5px solid var(--agreen);
+  color: var(--agreen);
+  font: 700 11px var(--f-mono);
+  letter-spacing: 0.1em;
 }
 
-/* Stage 2: OVERLOAD cascading holographic ERROR windows */
 .overload-cascade {
   position: absolute;
   inset: 0;
-  z-index: 45;
+  z-index: 55;
   display: grid;
   place-items: center;
   pointer-events: none;
 }
 .overload-card {
   position: absolute;
-  width: min(360px, 80vw);
-  border: 2px solid #fff;
-  outline: 1.5px solid #9c92ba;
-  border-radius: 6px;
-  background: var(--holo);
-  box-shadow: 0 18px 34px -12px rgba(60, 20, 90, 0.55);
-  overflow: hidden;
+  width: min(360px, 82vw);
+  border: 2px solid var(--paper);
+  background: linear-gradient(135deg, #f2ede4, #ff85c8 50%, #c084ff);
+  box-shadow: 8px 8px 0 var(--void);
 }
 .oc-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 5px 8px;
-  background: linear-gradient(90deg, #b8f1ff, #e7c8ff, #ffbae0);
-  border-bottom: 1px solid #fff;
-  font: 700 10px var(--f-pixel);
-  color: #4f2c66;
+  background: var(--void);
+  color: var(--agreen);
+  font: 700 10px var(--f-mono);
 }
-.oc-btns {
-  display: flex;
-  gap: 3px;
-}
+.oc-btns { display: flex; gap: 3px; }
 .oc-btns i {
   font-style: normal;
   width: 14px;
   height: 14px;
   display: grid;
   place-items: center;
-  background: var(--chrome);
-  border: 1px solid #8a84a3;
+  background: var(--silver);
+  color: var(--void);
   font-size: 9px;
 }
 .oc-body {
-  padding: 20px;
+  padding: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 14px;
 }
 .oc-x {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
-  background: var(--chrome-pink);
-  border: 2px solid #fff;
+  background: var(--hotpink);
+  border: 2px solid var(--void);
   color: #fff;
-  font: 700 22px var(--f-bubble);
-  box-shadow: 0 4px 12px rgba(180, 40, 120, 0.45);
+  font: 700 22px var(--f-mono);
 }
 .oc-body strong {
-  font: 400 28px var(--f-bubble);
-  color: #fff;
-  -webkit-text-stroke: 1.5px #8a4a9e;
-  paint-order: stroke fill;
-  letter-spacing: 0.06em;
+  font: 400 42px/1 var(--f-cond);
+  color: var(--void);
+  letter-spacing: 0.04em;
 }
 
-/* Digital Altar Composition Stage */
-.altar-stage {
+/* =========================================================
+   ASSEMBLAGE CANVAS
+   ========================================================= */
+.assemblage {
   position: relative;
   width: 100%;
   height: 100%;
   z-index: 10;
 }
 
-/* Top chains, pearls & bows */
-.orn-chains {
+/* Oversized Condensed Architectural Typography */
+.z-type-back {
   position: absolute;
-  top: 12px;
-  left: 0;
-  right: 0;
-  height: 26px;
-  background-repeat: repeat-x;
-  opacity: 0.85;
+  inset: 0;
+  z-index: 4;
   pointer-events: none;
+  transform: translate(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -8px));
+  transition: transform 0.25s ease-out;
 }
-.orn-pearls {
+.mega-word {
   position: absolute;
-  top: 40px;
-  left: 8%;
-  right: 8%;
-  height: 18px;
-  background-repeat: repeat-x;
-  pointer-events: none;
+  font-family: var(--f-cond);
+  font-size: clamp(130px, 23vw, 330px);
+  line-height: 0.82;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
-.orn-garland {
-  position: absolute;
-  top: 30px;
-  left: 50%;
-  width: min(640px, 60vw);
-  pointer-events: none;
-  filter: drop-shadow(0 6px 12px rgba(90, 30, 100, 0.35));
+.mw-holy {
+  left: -1.5%;
+  top: -3%;
+  color: var(--hotpink);
+  text-shadow: 6px 6px 0 var(--void);
+  opacity: 0.94;
 }
-.orn-bow-l,
-.orn-bow-r {
-  position: absolute;
-  top: 52px;
-  width: 76px;
-  background: none;
-  border: none;
-  padding: 0;
-  z-index: 22;
-  transition: transform 0.25s var(--ease-pop);
-}
-.orn-bow-l { left: 16%; transform: rotate(-14deg); }
-.orn-bow-r { right: 16%; transform: rotate(14deg); }
-.orn-bow-l:hover,
-.orn-bow-r:hover { transform: scale(1.12); }
-
-/* Shrine arched niche + receding halo echoes */
-.altar-arch {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(520px, 84vw);
-  height: min(620px, 78vh);
-  border-radius: 260px 260px 28px 28px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 175, 224, 0.38) 55%, rgba(196, 166, 255, 0.28) 100%);
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  box-shadow:
-    inset 0 0 40px rgba(255, 255, 255, 0.6),
-    0 0 60px rgba(255, 124, 197, 0.45);
-  pointer-events: none;
-}
-.arch-echo {
-  position: absolute;
-  inset: 16px;
-  border-radius: inherit;
-  border: 1px dashed rgba(255, 255, 255, 0.65);
-}
-.arch-echo.e2 { inset: 34px; border-style: solid; border-color: rgba(255, 210, 240, 0.55); }
-.arch-echo.e3 { inset: 54px; border-color: rgba(180, 235, 255, 0.5); }
-
-/* Rotating Cyber-Halo */
-.altar-halo-wrap {
-  position: absolute;
-  left: 50%;
-  top: 43%;
-  width: min(390px, 76vw);
-  pointer-events: none;
-}
-.altar-halo {
-  width: 100%;
-  animation: spin 34s linear infinite;
-  filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.85));
-}
-
-/* CORE RELIC: Sacred Metal Heart */
-.altar-core {
-  position: absolute;
-  left: 50%;
-  top: 42%;
-  width: min(210px, 44vw);
-  background: none;
-  border: none;
-  padding: 0;
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transition: filter 0.25s;
-}
-.altar-core img {
-  width: 100%;
-  filter: drop-shadow(0 14px 28px rgba(120, 25, 100, 0.55));
-  animation: float 4.6s ease-in-out infinite;
-}
-.altar-core:hover img {
-  filter: drop-shadow(0 0 26px rgba(255, 255, 255, 0.95));
-}
-.relic-pip {
-  margin-top: -10px;
-  padding: 2px 10px;
-  background: var(--holo);
-  border: 1.5px solid #fff;
-  border-radius: 999px;
-  font: 700 8.5px var(--f-pixel);
-  color: #542868;
-  box-shadow: 0 4px 10px rgba(80, 20, 90, 0.35);
-}
-
-/* Chrome Pedestal & Filigree */
-.altar-pedestal {
-  position: absolute;
-  left: 50%;
-  top: 63%;
-  width: min(250px, 56vw);
-  z-index: 18;
-  pointer-events: none;
-  filter: drop-shadow(0 16px 24px rgba(50, 15, 70, 0.55));
-}
-.altar-filigree {
-  position: absolute;
-  left: 50%;
+.mw-error {
+  right: -2%;
   bottom: 4%;
-  width: min(260px, 60vw);
-  z-index: 18;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--silver);
+  opacity: 0.72;
+}
+
+.vert-left,
+.vert-right {
+  position: absolute;
+  z-index: 26;
+  font: 700 9.5px var(--f-mono);
+  letter-spacing: 0.16em;
+  writing-mode: vertical-rl;
   pointer-events: none;
-  filter: drop-shadow(0 4px 12px rgba(255, 255, 255, 0.65));
+}
+.vert-left {
+  left: 8px;
+  top: 14%;
+  color: var(--void);
+  background: var(--agreen);
+  padding: 10px 3px;
+}
+.vert-right {
+  right: 8px;
+  bottom: 10%;
+  color: var(--silver);
+  opacity: 0.85;
 }
 
-/* Flanking Butterfly Specimens */
-.altar-specimen {
+/* =========================================================
+   CORE FOCAL RELIC (ASYMMETRIC OFF-CENTER PINK CRT RELIQUARY)
+   ========================================================= */
+.relic-crt {
   position: absolute;
-  top: 32%;
-  width: 112px;
-  background: none;
-  border: none;
+  left: 24%;
+  top: 19%;
+  width: min(460px, 40vw);
+  z-index: 16;
   padding: 0;
-  z-index: 22;
-  filter: drop-shadow(0 8px 18px rgba(60, 30, 100, 0.45));
-  transition: transform 0.25s var(--ease-pop);
+  background: var(--void);
+  border: 2.5px solid var(--paper);
+  box-shadow:
+    12px 12px 0 var(--hotpink),
+    -6px -6px 0 rgba(192, 132, 255, 0.65);
+  transform: rotate(-2.4deg) translate(calc(var(--px, 0) * 6px), calc(var(--py, 0) * 5px));
+  transition: transform 0.25s ease-out, box-shadow 0.2s;
+  text-align: left;
 }
-.spec-l { left: 22%; transform: rotate(-10deg); }
-.spec-r { right: 22%; transform: rotate(10deg); }
-.altar-specimen:hover { transform: scale(1.1); }
-
-/* Offerings (CD + Inherited Photos) */
-.altar-offering {
-  position: absolute;
-  z-index: 24;
+.relic-crt:hover {
+  z-index: 36;
+  box-shadow: 16px 16px 0 var(--agreen), -6px -6px 0 var(--hotpink);
+}
+.crt-chrome-strip {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 6px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(242, 224, 255, 0.82));
-  border: 2px solid #fff;
-  outline: 1.5px solid #b5a8d4;
-  border-radius: 10px;
-  box-shadow: 0 14px 26px -12px rgba(55, 18, 78, 0.65);
-  transition: transform 0.25s var(--ease-pop), box-shadow 0.25s;
+  justify-content: space-between;
+  padding: 5px 9px;
+  background: linear-gradient(90deg, var(--hotpink), #b8296f 65%, var(--void));
+  color: #fff;
+  font: 700 9.5px var(--f-mono);
+  letter-spacing: 0.06em;
 }
-.altar-offering:hover {
-  transform: scale(1.08) translateY(-4px);
-  z-index: 32;
-  box-shadow: 0 0 22px rgba(255, 160, 220, 0.9);
-}
-.altar-offering > img {
-  width: 96px;
-  height: 96px;
-  object-fit: cover;
-  border-radius: 6px;
-}
-.off-lbl {
-  font: 700 8px var(--f-pixel);
-  color: #5d2b73;
-  letter-spacing: 0.04em;
-}
-.off-cd {
-  left: 50%;
-  top: 76%;
-  background: transparent;
-  border: none;
-  outline: none;
-  box-shadow: none;
-}
-.cd-stack {
+.crt-img-wrap {
   position: relative;
-  width: 98px;
-  height: 98px;
-  filter: drop-shadow(0 8px 16px rgba(60, 20, 90, 0.55));
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
 }
-.cd-stack.spin { animation: spin 5s linear infinite; }
-.cd-shatter { width: 100%; height: 100%; }
-.cd-center {
+.crt-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.18) saturate(1.15);
+}
+.crt-scan {
   position: absolute;
-  inset: 28px;
-  width: 42px;
-  height: 42px;
+  inset: 0;
+  background: repeating-linear-gradient(180deg, rgba(255, 23, 135, 0.08) 0 2px, transparent 2px 6px);
+  pointer-events: none;
+}
+.acid-stamp {
+  position: absolute;
+  left: -14px;
+  top: 32px;
+  padding: 3px 10px;
+  background: var(--agreen);
+  color: var(--void);
+  font: 700 10px var(--f-mono);
+  letter-spacing: 0.08em;
+  transform: rotate(-6deg);
+  border: 1.5px solid var(--void);
+}
+.mono-cap {
+  display: block;
+  padding: 5px 8px;
+  background: var(--void);
+  color: var(--silver);
+  font: 700 9px var(--f-mono);
+  letter-spacing: 0.08em;
+}
+
+/* =========================================================
+   ASYMMETRIC, IRREGULARLY CROPPED PHOTO RELICS (NO WHITE ROUNDED CARDS)
+   ========================================================= */
+.z-photo {
+  position: absolute;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  transition: filter 0.2s, transform 0.25s ease-out;
+}
+.z-photo:hover {
+  z-index: 38 !important;
+  filter: contrast(1.12) brightness(1.06);
+}
+.raw-tag {
+  position: absolute;
+  padding: 2px 7px;
+  font: 700 9px var(--f-mono);
+  letter-spacing: 0.07em;
+  white-space: nowrap;
+}
+.pink-tag { background: var(--hotpink); color: #fff; bottom: -8px; left: -6px; }
+.blue-tag { background: var(--eblue); color: #fff; top: 10px; left: -14px; transform: rotate(4deg); }
+.dark-tag { background: var(--void); color: var(--agreen); bottom: 4px; right: -8px; border: 1px solid var(--agreen); }
+.silver-tag { background: var(--silver); color: var(--void); top: -9px; right: 6px; }
+
+/* Bedroom tall torn cutout (upper-right, overlapping HOLY) */
+.relic-bedroom {
+  right: 11%;
+  top: 5%;
+  width: min(295px, 24vw);
+  z-index: 12;
+  transform: rotate(3.2deg) translate(calc(var(--px, 0) * -6px), calc(var(--py, 0) * 6px));
+}
+.relic-bedroom img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  clip-path: polygon(2% 0, 100% 3%, 97% 95%, 82% 100%, 0 97%, 3% 48%);
+  filter: contrast(1.12) saturate(1.2);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.7);
+}
+
+/* Deco Flip Phone jagged cutout (lower-right, dramatic tilt) */
+.relic-phone {
+  right: 4.5%;
+  bottom: 9%;
+  width: min(230px, 19vw);
+  z-index: 21;
+  transform: rotate(-9.5deg) translate(calc(var(--px, 0) * 10px), calc(var(--py, 0) * -7px));
+}
+.relic-phone img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  clip-path: polygon(0 4%, 94% 0, 100% 88%, 86% 100%, 4% 94%);
+  border: 2px solid var(--paper);
+  filter: contrast(1.22);
+}
+
+/* Mochi intimate scan + xerox offset ghost (upper-left dense cluster) */
+.relic-mochi {
+  left: 5%;
+  top: 16%;
+  width: min(176px, 14vw);
+  z-index: 19;
+  transform: rotate(-6.5deg);
+}
+.mochi-ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  transform: translate(9px, 9px);
+  filter: grayscale(1) contrast(2.2) opacity(0.55);
+  pointer-events: none;
+}
+.mochi-main {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 2px solid var(--void);
+  filter: contrast(1.15);
+}
+.tape-strip {
+  position: absolute;
+  top: -10px;
+  left: 16%;
+  padding: 2px 10px;
+  background: rgba(255, 23, 135, 0.88);
+  color: #fff;
+  font: 700 8.5px var(--f-mono);
+  transform: rotate(3deg);
+}
+
+/* Bootleg hot-pink xerox avatar cutout (mid-left, colliding with CRT) */
+.relic-avatar {
+  left: 9.5%;
+  top: 44%;
+  width: 162px;
+  z-index: 20;
+  transform: rotate(5.5deg);
+}
+.relic-avatar img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  clip-path: polygon(5% 0, 100% 2%, 95% 100%, 0 94%);
+  filter: contrast(1.35) saturate(1.45) hue-rotate(-8deg);
+  border: 2px solid var(--hotpink);
+}
+
+/* Vanity narrow horizontal film crop (lower-mid) */
+.relic-vanity {
+  left: 33%;
+  bottom: 5.5%;
+  width: 268px;
+  z-index: 15;
+  transform: rotate(2.2deg);
+}
+.relic-vanity img {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  border-top: 3px dashed var(--paper);
+  border-bottom: 3px dashed var(--paper);
+  filter: contrast(1.2) saturate(0.85);
+}
+
+/* Shattered Holographic CD Offering (overlapping CRT lower-right) */
+.relic-cd {
+  left: 52%;
+  top: 52%;
+  width: 132px;
+  z-index: 24;
+}
+.cd-wrap {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.8));
+}
+.cd-wrap.spin { animation: spin 5s linear infinite; }
+.cd-disc { width: 100%; height: 100%; }
+.cd-art {
+  position: absolute;
+  inset: 34px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #fff;
+  border: 2px solid var(--paper);
 }
-.off-cd .off-lbl {
-  padding: 2px 8px;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 999px;
-  border: 1px solid var(--pink-400);
-}
-.off-mochi { left: 26%; top: 53%; transform: rotate(-7deg); }
-.off-phone { right: 26%; top: 52%; transform: rotate(7deg); }
-.off-bedroom { left: 50%; top: 15%; }
-.off-bedroom > img { width: 146px; height: 84px; }
-.off-desk { right: 15%; top: 69%; transform: rotate(-5deg); }
 
-/* Private Prayers (inherited from Guestbook) */
-.altar-prayer {
+/* =========================================================
+   INHERITED BROWSER DEBRIS (SLICED, ROTATED, COLLIDING)
+   ========================================================= */
+.z-debris {
   position: absolute;
-  width: 210px;
-  padding: 8px 10px;
-  background: rgba(255, 248, 254, 0.84);
-  backdrop-filter: blur(6px);
-  border: 1.5px solid #fff;
-  outline: 1px solid rgba(186, 155, 232, 0.85);
-  border-radius: 10px;
-  text-align: left;
   z-index: 23;
-  box-shadow: 0 10px 22px -10px rgba(60, 20, 80, 0.55);
-  transition: transform 0.25s var(--ease-pop);
+  text-align: left;
+  transition: transform 0.2s;
 }
-.altar-prayer:hover { transform: scale(1.06); z-index: 32; }
-.pr-l { left: 10%; top: 69%; transform: rotate(3deg); }
-.pr-r { right: 9%; top: 44%; transform: rotate(-3deg); }
-.pr-head {
-  display: block;
-  font: 700 8.5px var(--f-pixel);
-  color: var(--pink-700);
+.z-debris:hover { z-index: 38; }
+
+.debris-url {
+  left: 16%;
+  top: 7.5%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  background: var(--paper);
+  color: var(--void);
+  border: 2px solid var(--void);
+  box-shadow: 5px 5px 0 var(--eblue);
+  font: 700 10px var(--f-mono);
+  transform: rotate(-4.2deg);
+  max-width: 82vw;
+}
+.du-lbl { color: var(--hotpink); }
+.du-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-go { padding: 1px 6px; background: var(--hotpink); color: #fff; }
+
+.debris-tabs {
+  right: 3%;
+  top: 34%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  transform: rotate(7deg);
+}
+.dt-tab {
+  padding: 4px 10px;
+  background: var(--void);
+  color: var(--silver);
+  border: 1.5px solid var(--silver);
+  font: 700 9px var(--f-mono);
+  box-shadow: 4px 4px 0 var(--hotpink);
+}
+.dt-tab.on { background: var(--hotpink); color: #fff; border-color: var(--paper); }
+
+.debris-hardware {
+  left: 3.5%;
+  bottom: 7%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--void);
+  border: 2px solid var(--silver);
+  box-shadow: 6px 6px 0 var(--lilac);
+  transform: rotate(-3deg);
+  width: 244px;
+}
+.hw-counter {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px dashed var(--silver);
+  padding-bottom: 4px;
+}
+.hw-counter small { font: 700 8.5px var(--f-mono); color: var(--silver); }
+.hw-counter strong { font: 400 24px/1 var(--f-term); color: var(--hotpink); letter-spacing: 0.14em; }
+.hw-lcd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: 700 9.5px var(--f-mono);
+  color: var(--agreen);
+}
+.hw-lcd em { font-style: normal; font-size: 8.5px; color: var(--lilac); }
+
+/* Private Prayers (raw overlapping xerox/paper strips) */
+.relic-prayer-1,
+.relic-prayer-2 {
+  position: absolute;
+  z-index: 25;
+  width: 246px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--void);
+  text-align: left;
+}
+.relic-prayer-1 {
+  left: 56%;
+  top: 28%;
+  background: var(--paper);
+  color: var(--void);
+  box-shadow: 6px 6px 0 var(--void);
+  transform: rotate(-2.8deg);
+}
+.relic-prayer-2 {
+  left: 14%;
+  bottom: 22%;
+  background: var(--void);
+  color: var(--paper);
+  border-color: var(--hotpink);
+  box-shadow: -5px 5px 0 var(--dred);
+  transform: rotate(3.4deg);
+}
+.rp-code {
+  font: 700 8.5px var(--f-mono);
+  color: var(--hotpink);
   margin-bottom: 3px;
 }
-.altar-prayer p {
+.relic-prayer-1 p,
+.relic-prayer-2 p {
   margin: 0;
-  font: 600 11px/1.35 var(--f-body);
-  color: #4f225c;
+  font: 600 11px/1.35 var(--f-mono);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* Peripheral Damaged Browser Window Shards */
-.altar-shard {
+/* =========================================================
+   MIXED-MATERIAL COLLAGE DECORATIONS (CHAINS, SPECIMEN, SIGILS)
+   ========================================================= */
+.z-deco {
   position: absolute;
-  width: 224px;
+  pointer-events: none;
+  z-index: 27;
+}
+.chain-diag-1 {
+  left: -6%;
+  top: 38%;
+  width: 68vw;
+  height: 26px;
+  background-repeat: repeat-x;
+  transform: rotate(-18deg) translate(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 10px));
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.85)) contrast(1.25);
+  z-index: 22;
+}
+.chain-diag-2 {
+  right: -8%;
+  bottom: 24%;
+  width: 52vw;
+  height: 26px;
+  background-repeat: repeat-x;
+  transform: rotate(22deg) translate(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -8px));
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.85));
+  z-index: 26;
+}
+.pearl-slash {
+  left: 20%;
+  top: 14%;
+  width: 34vw;
+  height: 18px;
+  background-repeat: repeat-x;
+  transform: rotate(11deg);
+  z-index: 22;
+}
+.relic-heart-shard {
+  pointer-events: auto;
+  background: none;
+  border: none;
   padding: 0;
-  background: rgba(255, 244, 251, 0.88);
-  border: 2px solid #fff;
-  outline: 1.5px solid var(--pink-400);
-  border-radius: 7px;
-  overflow: hidden;
-  text-align: left;
-  z-index: 16;
-  box-shadow: 0 14px 28px -14px rgba(45, 10, 65, 0.65);
-  transition: transform 0.25s var(--ease-pop);
+  left: 48%;
+  top: 13%;
+  width: 94px;
+  z-index: 28;
+  transform: rotate(14deg);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.85));
+  animation: float 6s ease-in-out infinite;
 }
-.altar-shard:hover { transform: scale(1.06); z-index: 30; }
-.shard-tl { left: 2.5%; top: 10%; transform: rotate(-9deg); }
-.shard-tr { right: 2.5%; top: 11%; transform: rotate(8deg); }
-.shard-bl { left: 2.5%; bottom: 8%; transform: rotate(7deg); }
-.shard-br { right: 2.5%; bottom: 8%; transform: rotate(-8deg); }
-.sh-bar {
-  display: flex;
-  justify-content: space-between;
-  padding: 4px 7px;
-  background: var(--chrome-pink);
-  color: #fff;
-  font: 700 8.5px var(--f-pixel);
-  text-shadow: 1px 1px 0 var(--pink-700);
+.relic-specimen {
+  pointer-events: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  left: 61%;
+  top: 40%;
+  width: 118px;
+  z-index: 27;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.7));
 }
-.sh-body {
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font: 700 9px var(--f-pixel);
-  color: var(--ink-soft);
+.gif-ghost-1 {
+  left: 21%;
+  top: 63%;
+  width: 38px;
+  image-rendering: pixelated;
+  filter: drop-shadow(3px 0 0 var(--eblue)) drop-shadow(-3px 0 0 var(--hotpink));
 }
-.sh-err { color: var(--pink-700); }
-.sh-tag {
-  align-self: flex-start;
-  padding: 1px 6px;
-  background: var(--holo);
-  border-radius: 4px;
-  color: #4d2566;
+.gif-ghost-2 {
+  right: 26%;
+  top: 22%;
+  width: 34px;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 0 0 var(--agreen));
+}
+.bow-cutout {
+  left: 36%;
+  top: 14%;
+  width: 72px;
+  transform: rotate(-19deg);
+  z-index: 29;
+  filter: contrast(1.2) drop-shadow(4px 6px 0 var(--void));
+}
+.zine-globe {
+  right: 22%;
+  top: 52%;
+  width: 128px;
+  z-index: 9;
+  opacity: 0.9;
+}
+.zine-barcode {
+  left: 29%;
+  bottom: 19%;
+  width: 164px;
+  z-index: 26;
+  transform: rotate(-4deg);
+}
+.zine-barbed {
+  left: 46%;
+  bottom: 16%;
+  width: 260px;
+  z-index: 28;
+  transform: rotate(-7deg);
+}
+.zine-sigil {
+  left: 2%;
+  top: 64%;
+  width: 230px;
+  z-index: 28;
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.8));
 }
 
-/* Phase telemetry pill */
+.sys-block {
+  position: absolute;
+  left: 3.5%;
+  top: 4%;
+  z-index: 26;
+  font: 700 9.5px/1.45 var(--f-mono);
+  color: var(--silver);
+  background: rgba(9, 7, 13, 0.86);
+  padding: 6px 8px;
+  border-left: 3px solid var(--hotpink);
+  pointer-events: none;
+}
+.sys-green { color: var(--agreen); }
+.sys-pink { color: var(--hotpink); }
+
+.z-type-front {
+  position: absolute;
+  right: 3%;
+  top: 5%;
+  z-index: 32;
+  pointer-events: none;
+}
+.front-slash {
+  display: inline-block;
+  padding: 3px 10px;
+  background: var(--void);
+  color: var(--paper);
+  border: 1.5px solid var(--hotpink);
+  font: 700 10px var(--f-mono);
+  letter-spacing: 0.14em;
+}
+
+/* =========================================================
+   PHASE PILL, BRUTALIST REVEAL SLAB, TOP BAR & DOSSIER MODAL
+   ========================================================= */
 .phase-pill {
   position: fixed;
   left: 50%;
-  bottom: 22px;
+  bottom: 20px;
   translate: -50% 0;
-  z-index: 65;
+  z-index: 70;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  background: rgba(38, 16, 56, 0.84);
-  border: 1px solid rgba(255, 190, 230, 0.7);
-  border-radius: 999px;
-  color: #ffd6ef;
-  font: 700 10px var(--f-pixel);
-  letter-spacing: 0.08em;
+  background: var(--void);
+  border: 1.5px solid var(--agreen);
+  color: var(--agreen);
+  font: 700 10px var(--f-mono);
+  letter-spacing: 0.1em;
 }
-.pp-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ff7cc5;
-  box-shadow: 0 0 8px #ff7cc5;
-}
+.pp-dot { width: 7px; height: 7px; background: var(--hotpink); }
 
-/* Reveal Title Overlay */
 .reveal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 70;
-  display: grid;
-  place-items: end center;
-  padding-bottom: 34px;
+  z-index: 75;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 28px 32px;
   pointer-events: none;
 }
-.reveal-card {
+.reveal-slab {
   pointer-events: auto;
-  text-align: center;
-  padding: 18px 28px 20px;
-  background: linear-gradient(160deg, rgba(255, 248, 254, 0.9), rgba(238, 224, 255, 0.88));
-  backdrop-filter: blur(10px);
-  border: 2px solid #fff;
-  outline: 1.5px solid var(--pink-400);
-  border-radius: 18px;
-  box-shadow: 0 22px 48px -12px rgba(45, 12, 70, 0.65);
-  max-width: min(540px, 92vw);
+  width: min(460px, 92vw);
+  padding: 16px 20px 18px;
+  background: rgba(9, 7, 13, 0.92);
+  border: 2px solid var(--paper);
+  box-shadow: 10px 10px 0 var(--hotpink);
 }
-.rv-num {
-  font: 700 9.5px var(--f-pixel);
-  color: var(--lilac-700);
-  letter-spacing: 0.14em;
+.rv-top {
+  display: flex;
+  justify-content: space-between;
+  font: 700 9.5px var(--f-mono);
+  color: var(--agreen);
+  letter-spacing: 0.1em;
 }
+.rv-code { color: var(--hotpink); }
 .rv-title {
   margin: 4px 0 4px;
-  font: 400 clamp(36px, 5vw, 56px) / 1 var(--f-bubble);
-  letter-spacing: 0.05em;
-  color: #ff4fa3;
-  -webkit-text-stroke: 2.5px #fff;
-  paint-order: stroke fill;
-  text-shadow: 0 4px 0 #7b3a99, 0 0 24px rgba(255, 150, 215, 0.9);
+  font: 400 clamp(44px, 6vw, 68px) / 0.92 var(--f-cond);
+  letter-spacing: 0.03em;
+  color: var(--paper);
+  text-shadow: 4px 4px 0 var(--hotpink);
 }
 .rv-quote {
   margin: 0 0 14px;
-  font: 700 11px var(--f-pixel);
-  color: #542868;
+  font: 700 10.5px/1.4 var(--f-mono);
+  color: var(--silver);
   letter-spacing: 0.05em;
 }
-.rv-actions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.rv-enter {
-  padding: 9px 20px 10px;
-  font-size: 11px;
-}
+.rv-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
-/* Minimal Explore Header Bar */
+.z-btn {
+  padding: 8px 16px;
+  font: 700 10.5px var(--f-mono);
+  letter-spacing: 0.08em;
+  border: 2px solid var(--paper);
+  transition: transform 0.12s, background 0.15s;
+}
+.z-btn:hover { transform: translate(-2px, -2px); }
+.z-btn.hot {
+  background: var(--hotpink);
+  color: #fff;
+  box-shadow: 4px 4px 0 var(--agreen);
+}
+.z-btn.ghost {
+  background: var(--void);
+  color: var(--paper);
+  box-shadow: 4px 4px 0 var(--silver);
+}
+.z-btn.sm { padding: 5px 10px; font-size: 9.5px; box-shadow: 2px 2px 0 var(--silver); }
+.z-btn.hot.sm { box-shadow: 2px 2px 0 var(--agreen); }
+
 .explore-bar {
   position: fixed;
   top: 10px;
   left: 14px;
   right: 14px;
-  z-index: 65;
+  z-index: 70;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 6px 12px;
-  background: rgba(255, 246, 252, 0.86);
-  backdrop-filter: blur(8px);
-  border: 1.5px solid #fff;
-  outline: 1px solid var(--pink-400);
-  border-radius: 999px;
-  box-shadow: 0 8px 22px -10px rgba(60, 15, 80, 0.45);
+  background: rgba(9, 7, 13, 0.9);
+  border: 1.5px solid var(--paper);
+  box-shadow: 4px 4px 0 var(--hotpink);
 }
-.eb-left {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.eb-left strong {
-  font: 400 18px/1 var(--f-bubble);
-  color: var(--pink-600);
-}
-.eb-left span {
-  font: 700 9px var(--f-pixel);
-  color: var(--lilac-700);
-}
-.eb-hint {
-  font: 700 9.5px var(--f-pixel);
-  color: var(--ink-soft);
-}
-.eb-btns {
-  display: flex;
-  gap: 6px;
-}
+.eb-left { display: flex; align-items: baseline; gap: 10px; }
+.eb-left strong { font: 400 22px/1 var(--f-cond); color: var(--hotpink); letter-spacing: 0.04em; }
+.eb-left span { font: 700 9.5px var(--f-mono); color: var(--silver); }
+.eb-hint { font: 700 9.5px var(--f-mono); color: var(--agreen); }
+.eb-btns { display: flex; gap: 8px; }
 
-/* Relic Inspector Modal */
+/* Relic Dossier Modal */
 .relic-modal-bg {
   position: fixed;
   inset: 0;
-  z-index: 90;
-  background: rgba(36, 14, 52, 0.55);
-  backdrop-filter: blur(5px);
+  z-index: 95;
+  background: rgba(9, 7, 13, 0.72);
+  backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
   padding: 18px;
 }
 .relic-modal {
-  width: min(480px, 100%);
+  width: min(490px, 100%);
+  background: var(--void);
+  border: 2px solid var(--paper);
+  box-shadow: 10px 10px 0 var(--hotpink);
+}
+.rm-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  background: var(--hotpink);
+  color: #fff;
+  font: 700 10px var(--f-mono);
+}
+.rm-bar button {
+  background: var(--void);
+  color: #fff;
+  border: 1px solid #fff;
+  width: 20px;
+  height: 20px;
+  padding: 0;
 }
 .rm-body {
+  padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1200,72 +1473,41 @@ onBeforeUnmount(() => killTimeline())
   justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
-  background: var(--pink-50);
-  border: 1px dashed var(--pink-300);
-  border-radius: 8px;
+  background: #171122;
+  border: 1px dashed var(--silver);
 }
-.rm-inherit small {
-  display: block;
-  font: 700 8px var(--f-pixel);
-  color: var(--ink-soft);
-}
-.rm-inherit strong {
-  font-size: 11.5px;
-  color: var(--pink-700);
-}
-.rm-arrow {
-  font: 700 18px var(--f-pixel);
-  color: var(--lilac-700);
-}
-.rm-quote {
-  margin: 0;
-  font: 700 18px/1.25 var(--f-hand);
-  color: var(--ink);
-  text-align: center;
-}
-.rm-prayers {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 150px;
-  overflow-y: auto;
-}
+.rm-inherit small { display: block; font: 700 8px var(--f-mono); color: var(--agreen); }
+.rm-inherit strong { font-size: 11.5px; color: var(--paper); }
+.rm-arrow { font: 700 18px var(--f-mono); color: var(--hotpink); }
+.rm-quote { margin: 0; font: 600 12.5px/1.5 var(--f-mono); color: var(--paper); }
+.rm-prayers { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
 .rm-p-item {
   padding: 6px 8px;
-  background: #fff;
-  border: 1px solid var(--lilac-200);
-  border-radius: 6px;
-  font-size: 11px;
+  background: #171122;
+  border-left: 3px solid var(--hotpink);
+  font: 400 11px var(--f-mono);
 }
-.rm-p-item strong {
-  display: block;
-  color: var(--pink-700);
-  font-size: 10.5px;
-}
-.rm-audio {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding-top: 6px;
-  border-top: 1px dotted var(--pink-300);
-}
+.rm-p-item strong { display: block; color: var(--lilac); font-size: 10px; }
+.rm-audio { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 6px; border-top: 1px dashed var(--silver); }
+.rm-audio small { font: 400 10px var(--f-mono); color: var(--silver); }
 
-/* Mobile Responsive Digital Altar */
+/* Mobile 390x844 Assemblage Adaptation */
 @media (max-width: 900px) {
-  .orn-bow-l { left: 4%; top: 56px; width: 54px; }
-  .orn-bow-r { right: 4%; top: 56px; width: 54px; }
-  .spec-l { left: 2%; top: 24%; width: 72px; }
-  .spec-r { right: 2%; top: 24%; width: 72px; }
-  .off-bedroom { top: 12%; }
-  .off-bedroom > img { width: 116px; height: 66px; }
-  .off-mochi { left: 4%; top: 54%; }
-  .off-phone { right: 4%; top: 54%; }
-  .altar-offering > img { width: 72px; height: 72px; }
-  .off-cd { top: 75%; }
-  .cd-stack { width: 78px; height: 78px; }
-  .cd-center { inset: 22px; width: 34px; height: 34px; }
-  .pr-l { left: 50%; top: auto; bottom: 10px; translate: -50% 0; width: 88vw; transform: none; }
-  .reveal-overlay { padding-bottom: 18px; }
+  .zg-paper-slab { width: 66vw; height: 42vh; }
+  .debris-url { left: 4%; top: 9%; font-size: 8.5px; }
+  .relic-crt { left: 5%; top: 18%; width: 74vw; }
+  .relic-bedroom { right: 3%; top: 6%; width: 46vw; }
+  .relic-mochi { left: 3%; top: 47%; width: 32vw; }
+  .relic-phone { right: 3%; bottom: 26%; width: 38vw; }
+  .relic-cd { left: 36%; top: 53%; width: 96px; }
+  .cd-wrap { width: 92px; height: 92px; }
+  .cd-art { inset: 24px; width: 44px; height: 44px; }
+  .relic-prayer-1 { left: 4%; bottom: 24%; top: auto; width: 54vw; }
+  .debris-hardware { left: 4%; bottom: 13%; width: 56vw; }
+  .zine-barcode { left: auto; right: 4%; bottom: 14%; width: 120px; }
+  .zine-sigil { width: 140px; top: 44%; }
+  .relic-heart-shard { left: 66%; top: 24%; width: 64px; }
+  .relic-specimen { left: 54%; top: 41%; width: 80px; }
+  .reveal-overlay { padding: 14px; justify-content: center; }
 }
 </style>

@@ -12,7 +12,7 @@ const BASE = `${import.meta.env.BASE_URL}assets/`
 export const assetUrl = (p: string) =>
   (globalThis as unknown as { __INLINE_ASSETS__?: Record<string, string> }).__INLINE_ASSETS__?.[p] ?? BASE + p
 
-export type DecoCategory = 'glitter' | 'glossy' | 'pixel' | 'ornament' | 'texture' | 'intrusion' | 'altar'
+export type DecoCategory = 'glitter' | 'glossy' | 'pixel' | 'ornament' | 'texture' | 'intrusion' | 'altar' | 'assemblage'
 export type Material =
   | 'glitter' | 'glossy-plastic' | 'liquid-chrome' | 'pearlescent' | 'holographic'
   | 'pixel' | 'printed-paper' | 'transparent-glass' | 'satin' | 'metal'
@@ -117,6 +117,13 @@ const defs: Record<DecoCategory, Record<string, Def>> = {
     'chrome-pedestal': ['chrome-pedestal', 'liquid-chrome'],
     'chrome-chain': ['chrome-chain', 'metal'],
     'chrome-filigree': ['chrome-filigree', 'liquid-chrome'],
+  },
+  assemblage: {
+    'barcode-relic': ['barcode-relic', 'printed-paper'],
+    'wireframe-globe': ['wireframe-globe', 'holographic'],
+    'barbed-chrome': ['barbed-chrome', 'liquid-chrome'],
+    'cyber-sigil': ['cyber-sigil', 'liquid-chrome'],
+    'xerox-grain': ['xerox-grain', 'printed-paper'],
   },
 }
 
