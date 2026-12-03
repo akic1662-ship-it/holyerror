@@ -580,6 +580,9 @@ function toggleMax() {
   box-shadow: -2px 0 6px rgba(130, 30, 90, 0.18);
 }
 .restore-btn {
+  position: sticky;
+  right: 0;
+  z-index: 5;
   flex: none;
   margin-left: auto;
   display: inline-flex;

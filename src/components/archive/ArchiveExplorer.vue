@@ -15,7 +15,7 @@ import { IMG, deco } from '../../core/assets'
 import { layerAttrs } from '../../core/layers'
 import { PHOTOS, FAVORITES } from '../../data/site'
 import { ui, navigate } from '../../state/browser'
-import { corruption, transient, openArchive, type ArchiveId } from '../../core/corruption'
+import { corruption, transient, openArchive, triggerRestoreLastSession, type ArchiveId } from '../../core/corruption'
 import Panel from '../ui/Panel.vue'
 
 interface FolderDef {
@@ -262,9 +262,14 @@ function openInLightbox(photoIdx: number) {
           <p v-if="!corruption.openedArchives.includes('old_homepage')" class="un-hint">
             ♡ note: linked reference <strong>old_homepage</strong> has not been opened yet.
           </p>
-          <p v-else class="un-ready">
-            ✦ cached session verified — <strong>RESTORE LAST SESSION</strong> is now available in the browser bar.
-          </p>
+          <div v-else class="un-ready-box">
+            <p class="un-ready">
+              ✦ cached session verified — <strong>RESTORE LAST SESSION</strong> is now ready.
+            </p>
+            <button class="gloss-btn" style="margin-top: 8px" @click="triggerRestoreLastSession()">
+              ✧ RESTORE LAST SESSION ✧
+            </button>
+          </div>
         </div>
       </div>
     </div>
