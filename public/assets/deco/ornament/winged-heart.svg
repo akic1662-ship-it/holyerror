@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100" width="180" height="100" >
+<defs>
+<radialGradient id="wh" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffd9ef"/><stop offset=".7" stop-color="#ff6fb8"/><stop offset="1" stop-color="#d63a91"/></radialGradient>
+<linearGradient id="ww" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f3e6ff"/></linearGradient>
+</defs>
+<g><path d="M62 44 C48 22 22 14 6 24 C16 28 18 34 12 38 C24 38 26 44 18 50 C32 50 38 56 34 62 C48 58 58 54 64 50Z" fill="url(#ww)" stroke="#e7a6d2" stroke-width="2"/>
+<animateTransform attributeName="transform" type="rotate" values="0 62 46;-10 62 46;0 62 46" dur="1.4s" repeatCount="indefinite"/></g>
+<g><path d="M118 44 C132 22 158 14 174 24 C164 28 162 34 168 38 C156 38 154 44 162 50 C148 50 142 56 146 62 C132 58 122 54 116 50Z" fill="url(#ww)" stroke="#e7a6d2" stroke-width="2"/>
+<animateTransform attributeName="transform" type="rotate" values="0 118 46;10 118 46;0 118 46" dur="1.4s" repeatCount="indefinite"/></g>
+<g transform="translate(55 12) scale(.7)"><path d="M50 90 C22 70 5 52 5 31 C5 16 16 6 30 6 C39 6 46 11 50 19 C54 11 61 6 70 6 C84 6 95 16 95 31 C95 52 78 70 50 90 Z" fill="url(#wh)"/><path d="M22 18 C12 22 10 36 16 44 C18 32 26 24 38 21 C34 16 28 15 22 18Z" fill="#fff" opacity=".9"/></g></svg>

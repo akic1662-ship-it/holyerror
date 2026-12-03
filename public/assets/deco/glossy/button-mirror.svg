@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" >
+<defs>
+<linearGradient id="bmr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#c9c3dc"/><stop offset=".5" stop-color="#ffffff"/><stop offset=".75" stop-color="#9d97b6"/><stop offset="1" stop-color="#eeeaf8"/></linearGradient>
+<radialGradient id="bmc" cx=".5" cy=".7" r=".7"><stop offset="0" stop-color="#ffd0ec"/><stop offset=".6" stop-color="#ff63b4"/><stop offset="1" stop-color="#c22d84"/></radialGradient>
+</defs>
+<circle cx="50" cy="52" r="46" fill="#7d4a85" opacity=".15"/>
+<circle cx="50" cy="50" r="46" fill="url(#bmr)"/>
+<circle cx="50" cy="50" r="36" fill="url(#bmc)"/>
+<path transform="translate(30 32) scale(.4)" d="M50 90 C22 70 5 52 5 31 C5 16 16 6 30 6 C39 6 46 11 50 19 C54 11 61 6 70 6 C84 6 95 16 95 31 C95 52 78 70 50 90 Z" fill="#fff"/>
+<path d="M22 40 C26 24 40 16 56 16 C42 20 30 28 26 44Z" fill="#fff" opacity=".85"/></svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 130" width="80" height="130" >
+<defs>
+<linearGradient id="cc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".5" stop-color="#ffd3ef" stop-opacity=".45"/><stop offset="1" stop-color="#c7b2ff" stop-opacity=".6"/></linearGradient>
+<linearGradient id="ccm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa0b8"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#8c91a8"/></linearGradient>
+</defs>
+<ellipse cx="40" cy="8" rx="4" ry="5.5" fill="none" stroke="url(#ccm)" stroke-width="2.4"/><ellipse cx="40" cy="18" rx="2.5" ry="5.5" fill="none" stroke="url(#ccm)" stroke-width="2.4"/><ellipse cx="40" cy="28" rx="4" ry="5.5" fill="none" stroke="url(#ccm)" stroke-width="2.4"/><ellipse cx="40" cy="38" rx="2.5" ry="5.5" fill="none" stroke="url(#ccm)" stroke-width="2.4"/>
+<circle cx="40" cy="50" r="5" fill="none" stroke="url(#ccm)" stroke-width="2.6"/>
+<g transform="translate(6 54) scale(.68)">
+<path d="M50 90 C22 70 5 52 5 31 C5 16 16 6 30 6 C39 6 46 11 50 19 C54 11 61 6 70 6 C84 6 95 16 95 31 C95 52 78 70 50 90 Z" fill="url(#cc)" stroke="#fff" stroke-width="3"/>
+<path d="M50 90 C22 70 5 52 5 31 C5 16 16 6 30 6 C39 6 46 11 50 19 C54 11 61 6 70 6 C84 6 95 16 95 31 C95 52 78 70 50 90 Z" fill="none" stroke="#e78ac4" stroke-opacity=".6" stroke-width="1.5" transform="translate(8 8) scale(.84)"/>
+<path d="M22 18 C12 22 10 36 16 44 C18 32 26 24 38 21 C34 16 28 15 22 18Z" fill="#fff"/>
+</g>
+<path transform="translate(28 74) scale(.24)" d="M50 90 C22 70 5 52 5 31 C5 16 16 6 30 6 C39 6 46 11 50 19 C54 11 61 6 70 6 C84 6 95 16 95 31 C95 52 78 70 50 90 Z" fill="#ff7cc5" opacity=".85"/></svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 36" width="140" height="36" >
+<defs><pattern id="tp16" width="12" height="12" patternUnits="userSpaceOnUse"><path transform="translate(2 2) scale(.08)" d="M50 90 C22 70 5 52 5 31 C5 16 16 6 30 6 C39 6 46 11 50 19 C54 11 61 6 70 6 C84 6 95 16 95 31 C95 52 78 70 50 90 Z" fill="#fff"/></pattern></defs>
+<path d="M4 4 L136 2 L134 8 L138 14 L134 20 L137 27 L136 34 L4 33 L7 27 L3 20 L7 13 L2 8 Z" fill="#c7e9ff" opacity=".78"/>
+<path d="M4 4 L136 2 L134 8 L138 14 L134 20 L137 27 L136 34 L4 33 L7 27 L3 20 L7 13 L2 8 Z" fill="url(#tp16)" opacity=".85"/>
+<rect x="4" y="5" width="130" height="5" fill="#fff" opacity=".35"/></svg>

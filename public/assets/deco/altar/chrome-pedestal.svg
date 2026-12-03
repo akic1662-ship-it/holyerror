@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 120" width="260" height="120">
+<defs>
+<linearGradient id="cp1" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#8b87a3"/><stop offset=".22" stop-color="#ffffff"/>
+<stop offset=".45" stop-color="#ffc7e8"/><stop offset=".6" stop-color="#ffffff"/>
+<stop offset=".8" stop-color="#a8e6ff"/><stop offset="1" stop-color="#76728f"/>
+</linearGradient>
+<linearGradient id="cp2" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e8d4f5"/><stop offset="1" stop-color="#8a82a6"/>
+</linearGradient>
+</defs>
+<!-- chalice bowl -->
+<path d="M74 14 H186 C182 44 162 58 130 58 C98 58 78 44 74 14 Z" fill="url(#cp1)" stroke="#5d5873" stroke-width="1.5"/>
+<ellipse cx="130" cy="14" rx="56" ry="8" fill="url(#cp2)" stroke="#5d5873" stroke-width="1.4"/>
+<ellipse cx="130" cy="14" rx="44" ry="5" fill="#4f295c" opacity=".85"/>
+<!-- stem -->
+<path d="M118 56 H142 L148 76 H112 Z" fill="url(#cp1)" stroke="#5d5873" stroke-width="1.2"/>
+<!-- stepped chrome plinth -->
+<ellipse cx="130" cy="82" rx="68" ry="11" fill="url(#cp1)" stroke="#5d5873" stroke-width="1.4"/>
+<rect x="44" y="84" width="172" height="12" rx="6" fill="url(#cp1)" stroke="#5d5873" stroke-width="1.4"/>
+<rect x="20" y="96" width="220" height="16" rx="8" fill="url(#cp1)" stroke="#5d5873" stroke-width="1.6"/>
+<line x1="36" y1="101" x2="224" y2="101" stroke="#ffffff" stroke-width="2" opacity=".75"/>
+</svg>

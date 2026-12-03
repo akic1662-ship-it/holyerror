@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 110" width="130" height="110">
+<defs>
+<linearGradient id="bsw" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#ffffff" stop-opacity=".75"/>
+<stop offset=".4" stop-color="#e3d5ff" stop-opacity=".55"/>
+<stop offset=".75" stop-color="#c6f0ff" stop-opacity=".5"/>
+<stop offset="1" stop-color="#ffd1ee" stop-opacity=".65"/>
+</linearGradient>
+</defs>
+<rect x="6" y="6" width="118" height="98" rx="4" fill="rgba(255,255,255,0.28)" stroke="#9a95b0" stroke-dasharray="3 3" stroke-width="1.2"/>
+<path d="M65 50 C52 24 26 12 16 20 C8 28 14 48 34 54 C46 58 58 55 64 53 Z" fill="url(#bsw)" stroke="#7c7596" stroke-width="1.2"/>
+<path d="M65 50 C78 24 104 12 114 20 C122 28 116 48 96 54 C84 58 72 55 66 53 Z" fill="url(#bsw)" stroke="#7c7596" stroke-width="1.2"/>
+<path d="M64 56 C46 56 26 66 28 82 C30 94 46 92 56 78 C61 72 63 63 64 56 Z" fill="url(#bsw)" stroke="#7c7596" stroke-width="1.2"/>
+<path d="M66 56 C84 56 104 66 102 82 C100 94 84 92 74 78 C69 72 67 63 66 56 Z" fill="url(#bsw)" stroke="#7c7596" stroke-width="1.2"/>
+<path d="M65 24 V86" stroke="#5f5a75" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="65" cy="52" r="3.5" fill="#d9dce8" stroke="#5f5a75" stroke-width="1.2"/>
+<text x="14" y="98" font-family="monospace" font-size="7" fill="#7c7596">SPECIMEN #04</text>
+</svg>

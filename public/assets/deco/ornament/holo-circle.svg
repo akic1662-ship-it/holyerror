@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" ><defs>
+<linearGradient id="hcir" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#ffd1f0"/><stop offset=".2" stop-color="#c9f2ff"/><stop offset=".4" stop-color="#fff7c2"/>
+<stop offset=".6" stop-color="#e2c9ff"/><stop offset=".8" stop-color="#bff7e6"/><stop offset="1" stop-color="#ffc2e4"/>
+<animate attributeName="x1" values="0;.4;0" dur="6s" repeatCount="indefinite"/>
+</linearGradient></defs>
+<circle cx="50" cy="50" r="46" fill="#fff"/><circle cx="50" cy="50" r="42" fill="url(#hcir)"/>
+<circle cx="50" cy="50" r="34" fill="none" stroke="#fff" stroke-dasharray="2 4" stroke-width="2"/>
+<path d="M36 27 C36.84 33.16 36.84 33.16 43 34 C36.84 34.84 36.84 34.84 36 41 C35.16 34.84 35.16 34.84 29 34 C35.16 33.16 35.16 33.16 36 27 Z" fill="#fff" opacity="0">
+<animate attributeName="opacity" values="0;1;0" dur="1.78s" begin="0.33s" repeatCount="indefinite"/>
+</path></svg>

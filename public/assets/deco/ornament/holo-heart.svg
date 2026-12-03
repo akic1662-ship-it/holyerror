@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 104" width="110" height="104" ><defs>
+<linearGradient id="hh" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#ffd1f0"/><stop offset=".2" stop-color="#c9f2ff"/><stop offset=".4" stop-color="#fff7c2"/>
+<stop offset=".6" stop-color="#e2c9ff"/><stop offset=".8" stop-color="#bff7e6"/><stop offset="1" stop-color="#ffc2e4"/>
+<animate attributeName="x1" values="0;.4;0" dur="6s" repeatCount="indefinite"/>
+</linearGradient></defs>
+<g transform="translate(5 4)"><path d="M50 90 C22 70 5 52 5 31 C5 16 16 6 30 6 C39 6 46 11 50 19 C54 11 61 6 70 6 C84 6 95 16 95 31 C95 52 78 70 50 90 Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+<path d="M50 90 C22 70 5 52 5 31 C5 16 16 6 30 6 C39 6 46 11 50 19 C54 11 61 6 70 6 C84 6 95 16 95 31 C95 52 78 70 50 90 Z" fill="url(#hh)"/><path d="M22 18 C12 22 10 36 16 44 C18 32 26 24 38 21 C34 16 28 15 22 18Z" fill="#fff" opacity=".8"/></g>
+<path d="M70 28 C70.72 33.28 70.72 33.28 76 34 C70.72 34.72 70.72 34.72 70 40 C69.28 34.72 69.28 34.72 64 34 C69.28 33.28 69.28 33.28 70 28 Z" fill="#fff" opacity="0">
+<animate attributeName="opacity" values="0;1;0" dur="1.70s" begin="0.00s" repeatCount="indefinite"/>
+</path><path d="M36 56 C36.48 59.52 36.48 59.52 40 60 C36.48 60.48 36.48 60.48 36 64 C35.52 60.48 35.52 60.48 32 60 C35.52 59.52 35.52 59.52 36 56 Z" fill="#fff" opacity="0">
+<animate attributeName="opacity" values="0;1;0" dur="1.50s" begin="0.23s" repeatCount="indefinite"/>
+</path></svg>
