@@ -27,7 +27,6 @@ import {
   ALTAR_RELICS,
   COLLAPSE_PHASES,
   FIRST_PHASE,
-  type CollapsePhase,
   setCollapsePhase,
   enterAltarExplore,
   selectRelic,
@@ -35,22 +34,17 @@ import {
   resetAltar,
   isReducedMotion,
   setReducedMotion,
-  togglePauseOutbreak,
-  skipOutbreak,
 } from '../../core/altar'
 import { allGuestbook, browser, resetAct01 } from '../../state/browser'
 import { resetCorruption } from '../../core/corruption'
 import { player, track, toggle as toggleAudio, pause as pauseAudio } from '../../state/player'
-import OutbreakLayer from './OutbreakLayer.vue'
-import { buildCloneLayout, buildFragments, OUTBREAK_PHOTOS } from './outbreakLayout'
-import { OutbreakFx, createFxState } from './outbreakFx'
+import { RitualCanvasEngine } from './ritualCanvas'
 import { ritualAudio } from './ritualAudio'
 
 const rootEl = ref<HTMLElement | null>(null)
+const ritualCanvasEl = ref<HTMLCanvasElement | null>(null)
 let gsapCtx: gsap.Context | null = null
-let tl: gsap.core.Timeline | null = null
-let fxR: OutbreakFx | null = null
-const fx = createFxState()
+let engine: RitualCanvasEngine | null = null
 
 const mobile = ref(typeof window !== 'undefined' && window.innerWidth <= 900)
 const calm = computed(() => isReducedMotion())
@@ -60,13 +54,9 @@ const isRevealed = computed(() => altar.phase === 'REVEALED' || altar.phase === 
 const showShrine = computed(
   () => !showOutbreak.value || altar.phase === 'BLACKOUT_MASS' || altar.phase === 'HOLY_REVELATION' || isRevealed.value,
 )
-const phaseIndex = computed(() => COLLAPSE_PHASES.indexOf(altar.phase))
 const activeRelic = computed(() => (altar.selectedRelic ? ALTAR_RELICS[altar.selectedRelic] : null))
 const prayers = computed(() => allGuestbook.value.slice(0, 4))
 const hitDigits = computed(() => String(browser.hits).padStart(6, '0'))
-
-const clones = computed(() => buildCloneLayout({ mobile: mobile.value, calm: calm.value }))
-const frags = computed(() => buildFragments({ mobile: mobile.value, calm: calm.value }))
 
 const chainBg = `url("${deco('altar.chrome-chain').src}")`
 const pearlBg = `url("${deco('ornament.pearl-strand').src}")`
@@ -74,15 +64,6 @@ const grainBg = `url("${deco('assemblage.xerox-grain').src}")`
 
 const TITLE_CHARS = 'HOLY ERROR'.split('')
 const TAG_CHARS = 'ERROR IS MY RELIGION.'.split('')
-const PHASE_LABEL: Record<string, string> = {
-  LITURGY_BOOT: '01 LITURGY BOOT',
-  RECURSIVE_DEVOTION: '02 RECURSIVE DEVOTION',
-  SACRED_COLOR_CORRUPTION: '03 SACRED COLOR CORRUPTION',
-  ICON_WORSHIP: '04 ICON WORSHIP / PIXEL EXORCISM',
-  TOTAL_POSSESSION: '05 TOTAL POSSESSION',
-  BLACKOUT_MASS: '06 BLACKOUT MASS',
-  HOLY_REVELATION: '07 HOLY REVELATION',
-}
 
 // ------------------------------------------------------------------ dither tile (ref: magenta / acid / blue dither)
 const ditherTile = ref('')
@@ -154,318 +135,87 @@ function onPointerMove(e: PointerEvent) {
 
 // ------------------------------------------------------------------ timeline
 function killTimeline() {
-  tl?.kill()
-  tl = null
   if (gsapCtx) {
     gsapCtx.revert()
     gsapCtx = null
   }
+  engine?.stop()
+  engine = null
 }
 
-const numData = (el: Element, key: string) => ((el as HTMLElement).dataset[key] || '').split(',').map(Number)
-
-function snapshotForPixels() {
-  if (!rootEl.value || !fxR) return
-  const q = gsap.utils.selector(rootEl.value)
-  // windows keep their layout while hidden, so geometry is valid even after a seek
-  fxR.snapshotWindows([...q('.ob-src'), ...q('.oc-win')])
-}
-
-function buildOutbreak(): gsap.core.Timeline {
-  gsap.ticker.lagSmoothing(0)
-  const root = rootEl.value!
+function playRevelation() {
+  if (!rootEl.value) return
+  const root = rootEl.value
   const q = gsap.utils.selector(root)
   const C = calm.value
-  const M = mobile.value
-  Object.assign(fx, createFxState(), { calm: C })
-  const draw = () => fxR?.render(fx)
-  const vw = window.innerWidth / 100
-  const vh = window.innerHeight / 100
   const cx = window.innerWidth / 2
   const cy = window.innerHeight / 2
 
-  const src = q('.ob-src')
-  const trailA = q('.oc-win.trail-a')
-  const trailB = q('.oc-win.trail-b')
-  const edge = q('.oc-win.edge')
-  const flood = q('.oc-win.flood')
-  const allWins = q('.oc-win')
-  const icons = q('.sacred-icon')
-  const fr = q('.ob-frag')
-
-  // ---- base pose
-  gsap.set(q('.ob'), { autoAlpha: 1 })
-  gsap.set(q('.ob-void, .ob-desk, .ob-wins, .ob-frags'), { autoAlpha: 1 })
-  gsap.set(q('.ob-backlight'), { opacity: 0 })
-  gsap.set(allWins, { autoAlpha: 0, x: 0, y: 0, scale: 1, rotation: (_i: number, el: Element) => numData(el, 'fx')[2] || 0 })
-  gsap.set(q('.ob-sys, .ob-canvas, .ob-wash, .ob-rosary, .ob-icons, .ob-freeze-tag, .ob-black'), { autoAlpha: 0 })
-  gsap.set(q('.sl-top, .sl-mid, .ml-1, .ml-2'), { opacity: 0 })
-  gsap.set(icons, {
-    xPercent: -50,
-    yPercent: -50,
-    x: (_i: number, el: Element) => numData(el, 'ic')[0] * vw * 1.4,
-    y: (_i: number, el: Element) => numData(el, 'ic')[1] * vh * 1.4,
-    scale: 0.4,
-  })
-  gsap.set(fr, { autoAlpha: 0, x: 0, y: 0, xPercent: -50, yPercent: -50, scale: 0.3 })
-  gsap.set(q('.rv-lockup'), { autoAlpha: 0 })
-
-  const t = gsap.timeline({
-    paused: true,
-    defaults: { ease: 'power2.out' },
-    onComplete: () => setTimeout(finishOutbreak, 0),
-  })
-  const P = { LB: 0, RD: 1.8, SC: 4.0, IW: 6.1, TP: 8.5, BM: 10.6, HR: 11.9 }
-  const starts: Record<string, number> = {
-    LITURGY_BOOT: P.LB,
-    RECURSIVE_DEVOTION: P.RD,
-    SACRED_COLOR_CORRUPTION: P.SC,
-    ICON_WORSHIP: P.IW,
-    TOTAL_POSSESSION: P.TP,
-    BLACKOUT_MASS: P.BM,
-    HOLY_REVELATION: P.HR,
-  }
-  for (const [name, at] of Object.entries(starts)) {
-    t.addLabel(name, at)
-    t.call(
-      (p: CollapsePhase) => {
-        setCollapsePhase(p)
-        ritualAudio.onPhase(p)
-      },
-      [name as CollapsePhase],
-      at,
-    )
-  }
-
-  // ================================================================ 01 LITURGY BOOT (order -> low pulse -> liturgy rewrite)
-  t.to(q('.ob-backlight'), { opacity: 0.85, duration: 1.5, ease: 'sine.inOut' }, P.LB)
-  t.fromTo(src, { scale: 1 }, { scale: 1.018, duration: 0.65, yoyo: true, repeat: 1, ease: 'sine.inOut' }, P.LB + 0.15)
-  t.to(q('.sl-top'), { opacity: 1, duration: 0.3, ease: 'power2.out' }, P.LB + 0.55)
-  t.to(q('.sl-mid'), { opacity: 1, duration: 0.3, ease: 'power2.out' }, P.LB + 1.05)
-
-  // ================================================================ 02 RECURSIVE DEVOTION (ritual repetition / holy cards)
-  t.from(q('.nest'), { scale: 0.18, autoAlpha: 0, duration: 0.36, stagger: 0.14, ease: 'back.out(1.5)' }, P.RD)
-  t.to(src, { scale: 0.84, x: 4 * vw, y: -3 * vh, rotation: -1.5, duration: 1.6, ease: 'power2.inOut' }, P.RD)
-  t.fromTo(
-    trailA,
-    { autoAlpha: 0, scale: 0.86, x: -24, y: 18 },
-    { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: 0.25, ease: 'power2.out', stagger: C ? 0.14 : 0.085, immediateRender: false },
-    P.RD + 0.15,
-  )
-  t.fromTo(
-    trailB,
-    { autoAlpha: 0, scale: 0.88, x: 24, y: -18 },
-    { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: 0.25, ease: 'power2.out', stagger: C ? 0.14 : 0.08, immediateRender: false },
-    P.RD + 0.75,
-  )
-  t.fromTo(
-    edge,
-    {
+  gsapCtx = gsap.context(() => {
+    const shrineEl = root.querySelector('.shrine')
+    if (!shrineEl) return
+    const sxNodes = q('.sx')
+    const offsets = sxNodes.map((el) => {
+      const r = el.getBoundingClientRect()
+      return { dx: cx - (r.left + r.width / 2), dy: cy - (r.top + r.height / 2) }
+    })
+    gsap.set(shrineEl, { autoAlpha: 1 })
+    gsap.from(sxNodes, {
+      x: (i: number) => offsets[i]?.dx ?? 0,
+      y: (i: number) => offsets[i]?.dy ?? 0,
+      scale: 0.1,
+      rotation: (i: number) => `+=${(i % 2 ? 1 : -1) * (C ? 18 : 72 + ((i * 31) % 110))}`,
       autoAlpha: 0,
-      x: (_i: number, el: Element) => numData(el, 'fx')[0] * vw,
-      y: (_i: number, el: Element) => numData(el, 'fx')[1] * vh,
-      rotation: (_i: number, el: Element) => numData(el, 'fx')[2] * 2.5,
-    },
-    {
-      autoAlpha: 1,
-      x: 0,
-      y: 0,
-      rotation: (_i: number, el: Element) => numData(el, 'fx')[2],
-      duration: 0.52,
+      duration: C ? 0.85 : 0.75,
       ease: 'expo.out',
-      stagger: 0.12,
-      immediateRender: false,
-    },
-    P.RD + 1.1,
-  )
-
-  // ================================================================ 03 SACRED COLOR CORRUPTION
-  t.to(q('.ob-canvas'), { autoAlpha: 1, duration: 0.25, ease: 'power2.out' }, P.SC)
-  t.set(fx, { mode: 1 }, P.SC)
-  t.to(fx, { t: 1, step: C ? 3 : 18, cover: C ? 0.3 : 0.58, duration: 2.0, ease: 'power1.inOut', onUpdate: draw }, P.SC)
-  if (C) {
-    t.to(q('.ob-wash'), { autoAlpha: 0.28, backgroundColor: '#c084ff', duration: 0.8 }, P.SC)
-    t.to(q('.ob-wash'), { backgroundColor: '#ff1787', duration: 0.9 }, P.SC + 1.0)
-  } else {
-    // Controlled frequency sacred palette (hot pink, acid green, electric blue, dirty silver, black)
-    const PAL = ['#ff1787', '#a6ff2e', '#1e7bff', '#c9c7d4', '#07050b', '#ff1787', '#1e7bff']
-    gsap.set(q('.ob-wash'), { mixBlendMode: 'hard-light' })
-    for (let k = 0; k < PAL.length; k++) {
-      t.to(
-        q('.ob-wash'),
-        { autoAlpha: k === 4 ? 0.22 : 0.62, backgroundColor: PAL[k], duration: 0.22, ease: 'power2.inOut' },
-        P.SC + k * 0.28,
-      )
-    }
-    t.to(q('.ob-wins'), { x: 10, y: -6, duration: 0.1, repeat: 7, yoyo: true, ease: 'sine.inOut' }, P.SC + 0.25)
-  }
-  t.to(q('.ob-wash'), { autoAlpha: 0, duration: 0.22 }, P.IW - 0.15)
-  t.to(src, { autoAlpha: 0, duration: 0.28 }, P.IW - 0.1)
-  t.to(q('.ob-desk'), { autoAlpha: 0, duration: 0.2 }, P.IW - 0.1)
-
-  // ================================================================ 04 ICON WORSHIP / PIXEL EXORCISM
-  t.call(snapshotForPixels, [], P.IW - 0.02)
-  t.set(fx, { mode: 2, t: 0, block: 4, eat: 0, tear: 0 }, P.IW)
-  t.to(q('.ob-wins'), { autoAlpha: 0, duration: 0.3, ease: 'power2.inOut' }, P.IW + 0.05)
-  t.to(fx, { block: M ? 32 : 40, eat: 1, t: 0.55, duration: 1.2, ease: 'power2.in', onUpdate: draw }, P.IW)
-  if (!C) t.to(fx, { tear: 0.9, duration: 0.5, ease: 'power1.in', onUpdate: draw }, P.IW + 0.55)
-  // Digital Rosary & Deified Sacred Icons procession
-  t.to(q('.ob-rosary, .ob-icons'), { autoAlpha: 1, duration: 0.3, ease: 'power2.out' }, P.IW + 0.15)
-  t.to(
-    icons,
-    {
-      x: (_i: number, el: Element) => numData(el, 'ic')[0] * vw * 0.72,
-      y: (_i: number, el: Element) => numData(el, 'ic')[1] * vh * 0.72,
-      scale: 1.15,
-      rotation: (i: number) => (i % 2 ? 12 : -12),
-      duration: 0.9,
-      ease: 'expo.out',
-      stagger: 0.07,
-    },
-    P.IW + 0.2,
-  )
-  // Freeze exorcism beat ("DO NOT INTERRUPT")
-  t.set(fx, { frozen: true }, P.IW + 1.25)
-  t.to(q('.ob-freeze-tag'), { autoAlpha: 1, duration: 0.12 }, P.IW + 1.25)
-  t.to(q('.ob-freeze-tag'), { autoAlpha: 0, duration: 0.12 }, P.IW + 1.62)
-  t.set(fx, { frozen: false }, P.IW + 1.68)
-  t.to(fx, { block: 84, t: 1, tear: C ? 0 : 0.4, duration: 0.65, ease: 'power3.in', onUpdate: draw }, P.IW + 1.68)
-
-  // ================================================================ 05 TOTAL POSSESSION (fervor -> reverse rewind -> collapse)
-  t.to(q('.ob-canvas'), { autoAlpha: 0, duration: 0.3, ease: 'power2.out' }, P.TP)
-  t.to(q('.ob-wins'), { autoAlpha: 1, duration: 0.2 }, P.TP)
-  t.fromTo(
-    flood,
-    {
+      stagger: { each: C ? 0.024 : 0.018 },
+    })
+    gsap.set(q('.rv-lockup'), { autoAlpha: 1, delay: 0.7 })
+    gsap.from(q('.rv-ch'), {
       autoAlpha: 0,
-      scale: 0.55,
-      x: (_i: number, el: Element) => numData(el, 'fx')[0] * vw,
-      y: (_i: number, el: Element) => numData(el, 'fx')[1] * vh,
-    },
-    {
-      autoAlpha: 0.92,
-      scale: 1.05,
-      x: 0,
-      y: 0,
-      rotation: (_i: number, el: Element) => numData(el, 'fx')[2],
-      duration: 0.45,
-      ease: 'expo.out',
-      stagger: 0.04,
-      immediateRender: false,
-    },
-    P.TP,
-  )
-  t.to(q('.ob-wins'), { autoAlpha: 0, scale: 0.85, duration: 0.35, ease: 'power3.in' }, P.TP + 1.0)
-  t.to(q('.ob-rosary, .ob-icons'), { autoAlpha: 0, scale: 1.25, duration: 0.45, ease: 'power2.in' }, P.TP + 0.25)
-  t.to(q('.ob-sys'), { autoAlpha: 1, duration: 0.25 }, P.TP)
-  t.fromTo(q('.sys-row'), { xPercent: (i: number) => (i % 2 ? -45 : 0) }, { xPercent: (i: number) => (i % 2 ? 0 : -45), duration: 2.1, ease: 'none' }, P.TP)
-  t.to(
-    fr,
-    {
-      autoAlpha: 1,
-      x: (_i: number, el: Element) => numData(el, 'b')[0] * vw,
-      y: (_i: number, el: Element) => numData(el, 'b')[1] * vh,
-      rotation: (_i: number, el: Element) => numData(el, 'b')[2],
-      scale: (_i: number, el: Element) => numData(el, 'b')[3],
-      duration: 0.8,
-      ease: 'expo.out',
-      stagger: { each: C ? 0.02 : 0.014, from: 'center' },
-    },
-    P.TP + 0.05,
-  )
-  // Brief reverse flashback snap + vortex suction into altar center
-  t.to(fr, { x: (i: number) => (i % 2 ? 18 : -18), y: (i: number) => (i % 3 ? -12 : 12), scale: 0.45, duration: 0.22, ease: 'power2.inOut' }, P.TP + 0.95)
-  t.to(fr, { x: 0, y: 0, scale: 0.04, rotation: '+=240', duration: 0.68, ease: 'power4.in', stagger: { each: 0.008, from: 'edges' } }, P.TP + 1.2)
-  t.to(q('.ob-sys'), { autoAlpha: 0, duration: 0.25 }, P.BM - 0.1)
-
-  // ================================================================ 06 BLACKOUT MASS
-  t.to(q('.ob-black'), { autoAlpha: 1, duration: C ? 0.35 : 0.2, ease: 'power2.in' }, P.BM - 0.12)
-  t.set(fr, { autoAlpha: 0 }, P.BM + 0.08)
-  t.to(q('.ml-1'), { opacity: 1, duration: 0.28, ease: 'power2.out' }, P.BM + 0.2)
-  t.to(q('.ml-2'), { opacity: 1, duration: 0.35, ease: 'power2.out' }, P.BM + 0.52)
-  t.to(q('.ml-1, .ml-2'), { opacity: 0, duration: 0.25, ease: 'power2.in' }, P.HR - 0.2)
-
-  // ================================================================ 07 HOLY REVELATION
-  t.call(
-    () => {
-      const shrineEl = rootEl.value?.querySelector('.shrine')
-      if (!shrineEl) return
-      const sxNodes = q('.sx')
-      const offsets = sxNodes.map((el) => {
-        const r = el.getBoundingClientRect()
-        return { dx: cx - (r.left + r.width / 2), dy: cy - (r.top + r.height / 2) }
-      })
-      gsap.set(shrineEl, { autoAlpha: 1 })
-      gsap.from(sxNodes, {
-        x: (i: number) => offsets[i]?.dx ?? 0,
-        y: (i: number) => offsets[i]?.dy ?? 0,
-        scale: 0.1,
-        rotation: (i: number) => `+=${(i % 2 ? 1 : -1) * (C ? 18 : 80 + ((i * 31) % 120))}`,
-        autoAlpha: 0,
-        duration: C ? 0.85 : 0.72,
-        ease: 'expo.out',
-        stagger: { each: C ? 0.024 : 0.02 },
-      })
-    },
-    [],
-    P.HR + 0.02,
-  )
-  t.set(q('.ob-void, .ob-frags'), { autoAlpha: 0 }, P.HR + 0.02)
-  t.to(q('.ob-black'), { autoAlpha: 0, duration: C ? 0.5 : 0.35, ease: 'power1.out' }, P.HR + 0.05)
-  t.set(q('.ob'), { autoAlpha: 0 }, P.HR + 0.55)
-  t.set(q('.rv-lockup'), { autoAlpha: 1 }, P.HR + 0.85)
-  t.from(
-    q('.rv-ch'),
-    {
-      autoAlpha: 0,
-      y: (i: number) => (C ? 20 : (i % 2 ? -1 : 1) * 120),
-      rotation: (i: number) => (C ? 0 : i % 2 ? 30 : -24),
-      scale: C ? 1 : 2.1,
+      y: (i: number) => (C ? 20 : (i % 2 ? -1 : 1) * 110),
+      rotation: (i: number) => (C ? 0 : i % 2 ? 28 : -22),
+      scale: C ? 1 : 2.0,
       duration: 0.5,
       ease: C ? 'power2.out' : 'back.out(1.6)',
-      stagger: 0.045,
-    },
-    P.HR + 0.85,
-  )
-  t.from(q('.rv-tag i'), { autoAlpha: 0, duration: 0.01, stagger: 0.03 }, P.HR + 1.4)
-  t.from(q('.rv-meta'), { autoAlpha: 0, y: 10, duration: 0.3 }, P.HR + 1.85)
-  t.to({}, { duration: 0.35 }, P.HR + 2.0)
-  return t
+      stagger: 0.04,
+      delay: 0.72,
+    })
+    gsap.from(q('.rv-tag i'), { autoAlpha: 0, duration: 0.01, stagger: 0.03, delay: 1.25 })
+    gsap.from(q('.rv-meta'), { autoAlpha: 0, y: 10, duration: 0.3, delay: 1.65 })
+  }, root)
 }
 
-async function startOutbreak(fromPhase: CollapsePhase = FIRST_PHASE) {
+async function startOutbreak() {
   killTimeline()
   if (!rootEl.value) return
   pauseAudio()
   mobile.value = window.innerWidth <= 900
   showOutbreak.value = true
+  setCollapsePhase(FIRST_PHASE)
   await nextTick()
-  const canvas = rootEl.value.querySelector<HTMLCanvasElement>('.ob-canvas')
-  fxR = canvas ? new OutbreakFx(canvas, OUTBREAK_PHOTOS) : null
-  gsapCtx = gsap.context(() => {
-    tl = buildOutbreak()
-  }, rootEl.value)
-  if (!tl) return
-  if (fromPhase !== FIRST_PHASE && COLLAPSE_PHASES.includes(fromPhase)) {
-    tl.seek(fromPhase, true)
-    if (COLLAPSE_PHASES.indexOf(fromPhase) >= COLLAPSE_PHASES.indexOf('ICON_WORSHIP')) snapshotForPixels()
-    setCollapsePhase(fromPhase)
-  } else {
-    setCollapsePhase(FIRST_PHASE)
-  }
-  await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
-  if (!tl) return
+  if (!ritualCanvasEl.value) return
+
   ritualAudio.start(calm.value)
-  if (!altar.paused) tl.play()
+  engine = new RitualCanvasEngine(ritualCanvasEl.value, {
+    calm: calm.value,
+    onStage: (stage) => {
+      setCollapsePhase(stage)
+      ritualAudio.onPhase(stage)
+      if (stage === 'HOLY_REVELATION') {
+        nextTick().then(() => playRevelation())
+      }
+    },
+    onDone: () => finishOutbreak(),
+  })
+  await engine.start()
 }
 
 function finishOutbreak() {
   setCollapsePhase('REVEALED')
   ritualAudio.stop()
-  fxR?.clear()
   killTimeline()
   showOutbreak.value = false
-  fxR = null
 }
 
 function returnToAct01() {
@@ -478,13 +228,13 @@ function returnToAct01() {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') {
-    if (altar.selectedRelic) selectRelic(null)
-    else if (playing.value) skipOutbreak()
+  // Locked during the ritual — only allow closing the relic dossier once revealed
+  if (e.key === 'Escape' && isRevealed.value && altar.selectedRelic) {
+    selectRelic(null)
   }
 }
 function onResize() {
-  fxR?.resize()
+  engine?.resize()
   if (!playing.value) mobile.value = window.innerWidth <= 900
 }
 
@@ -493,38 +243,18 @@ onMounted(async () => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('resize', onResize)
   await nextTick()
-  if (!isRevealed.value) startOutbreak(FIRST_PHASE)
+  if (!isRevealed.value) startOutbreak()
 })
 
 watch(
   () => altar.replayNonce,
   async () => {
     await nextTick()
-    startOutbreak(FIRST_PHASE)
-  },
-)
-watch(
-  () => altar.skipNonce,
-  () => {
-    ritualAudio.stop()
-    if (tl) tl.progress(1)
-  },
-)
-watch(
-  () => altar.paused,
-  (p) => {
-    if (!tl) return
-    if (p) {
-      tl.pause()
-      ritualAudio.stop()
-    } else {
-      ritualAudio.start(calm.value)
-      tl.play()
-    }
+    startOutbreak()
   },
 )
 watch(calm, () => {
-  if (playing.value && tl) startOutbreak(altar.phase)
+  if (playing.value) startOutbreak()
 })
 
 onBeforeUnmount(() => {
@@ -806,26 +536,9 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- =============================================================
-         RITUAL STAGE (visual-only replicas) + HUD
+         60FPS LOCKED RITUAL CANVAS (no HUD, no user interaction until revealed)
          ============================================================= -->
-    <OutbreakLayer v-if="showOutbreak" :clones="clones" :frags="frags" :calm="calm" />
-
-    <div v-if="playing" class="ob-hud" data-testid="collapse-phase-indicator">
-      <div class="hud-phase">
-        <span class="hud-dot" />
-        <span class="hud-label">RITUAL // {{ PHASE_LABEL[altar.phase] || altar.phase }}</span>
-      </div>
-      <div class="hud-segs" aria-hidden="true">
-        <i v-for="(p, i) in COLLAPSE_PHASES" :key="p" :class="{ done: i < phaseIndex, on: i === phaseIndex }" />
-      </div>
-      <div class="hud-btns">
-        <button class="z-btn ghost sm" data-testid="outbreak-pause" @click="togglePauseOutbreak">{{ altar.paused ? '► RESUME' : '❚❚ PAUSE' }}</button>
-        <button class="z-btn ghost sm" data-testid="outbreak-skip" @click="skipOutbreak">SKIP ⇥</button>
-        <button class="z-btn ghost sm" data-testid="calm-toggle-hud" :aria-pressed="calm" @click="setReducedMotion(!calm)">
-          {{ calm ? 'CALM: ON' : 'CALM: OFF' }}
-        </button>
-      </div>
-    </div>
+    <canvas v-if="showOutbreak" ref="ritualCanvasEl" class="ritual-canvas" aria-hidden="true" />
 
     <!-- explore bar -->
     <header v-if="altar.phase === 'EXPLORING'" class="explore-bar" data-testid="altar-explore-bar">
@@ -894,6 +607,16 @@ onBeforeUnmount(() => {
   user-select: none;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
+.zine-scene.playing { pointer-events: none; cursor: none; }
+.ritual-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 80;
+  pointer-events: auto;
+  cursor: none;
+}
 .shrine { position: absolute; inset: 0; }
 .zine-scene.playing .shrine * { animation-play-state: paused !important; }
 
