@@ -241,7 +241,7 @@ export class RitualCanvasEngine {
       if (this.stopped) return
       const t = (now - this.startMs) / 1000
       this.renderFrame(t)
-      if (t < 13.6) {
+      if (t < 12.1) {
         this.raf = requestAnimationFrame(tick)
       } else {
         this.onDone()

@@ -145,6 +145,7 @@ function killTimeline() {
 
 function playRevelation() {
   if (!rootEl.value) return
+  gsap.ticker.lagSmoothing(0)
   const root = rootEl.value
   const q = gsap.utils.selector(root)
   const C = calm.value
@@ -153,36 +154,47 @@ function playRevelation() {
 
   gsapCtx = gsap.context(() => {
     const shrineEl = root.querySelector('.shrine')
-    if (!shrineEl) return
+    if (!shrineEl) {
+      finishOutbreak()
+      return
+    }
     const sxNodes = q('.sx')
     const offsets = sxNodes.map((el) => {
       const r = el.getBoundingClientRect()
       return { dx: cx - (r.left + r.width / 2), dy: cy - (r.top + r.height / 2) }
     })
-    gsap.set(shrineEl, { autoAlpha: 1 })
-    gsap.from(sxNodes, {
-      x: (i: number) => offsets[i]?.dx ?? 0,
-      y: (i: number) => offsets[i]?.dy ?? 0,
-      scale: 0.1,
-      rotation: (i: number) => `+=${(i % 2 ? 1 : -1) * (C ? 18 : 72 + ((i * 31) % 110))}`,
-      autoAlpha: 0,
-      duration: C ? 0.85 : 0.75,
-      ease: 'expo.out',
-      stagger: { each: C ? 0.024 : 0.018 },
-    })
-    gsap.set(q('.rv-lockup'), { autoAlpha: 1, delay: 0.7 })
-    gsap.from(q('.rv-ch'), {
-      autoAlpha: 0,
-      y: (i: number) => (C ? 20 : (i % 2 ? -1 : 1) * 110),
-      rotation: (i: number) => (C ? 0 : i % 2 ? 28 : -22),
-      scale: C ? 1 : 2.0,
-      duration: 0.5,
-      ease: C ? 'power2.out' : 'back.out(1.6)',
-      stagger: 0.04,
-      delay: 0.72,
-    })
-    gsap.from(q('.rv-tag i'), { autoAlpha: 0, duration: 0.01, stagger: 0.03, delay: 1.25 })
-    gsap.from(q('.rv-meta'), { autoAlpha: 0, y: 10, duration: 0.3, delay: 1.65 })
+    const rev = gsap.timeline({ onComplete: () => finishOutbreak() })
+    rev.set(shrineEl, { autoAlpha: 1 }, 0)
+    rev.from(
+      sxNodes,
+      {
+        x: (i: number) => offsets[i]?.dx ?? 0,
+        y: (i: number) => offsets[i]?.dy ?? 0,
+        scale: 0.1,
+        rotation: (i: number) => `+=${(i % 2 ? 1 : -1) * (C ? 18 : 72 + ((i * 31) % 110))}`,
+        autoAlpha: 0,
+        duration: C ? 0.85 : 0.75,
+        ease: 'expo.out',
+        stagger: { each: C ? 0.024 : 0.018 },
+      },
+      0,
+    )
+    rev.set(q('.rv-lockup'), { autoAlpha: 1 }, 0.7)
+    rev.from(
+      q('.rv-ch'),
+      {
+        autoAlpha: 0,
+        y: (i: number) => (C ? 20 : (i % 2 ? -1 : 1) * 110),
+        rotation: (i: number) => (C ? 0 : i % 2 ? 28 : -22),
+        scale: C ? 1 : 2.0,
+        duration: 0.5,
+        ease: C ? 'power2.out' : 'back.out(1.6)',
+        stagger: 0.04,
+      },
+      0.72,
+    )
+    rev.from(q('.rv-tag i'), { autoAlpha: 0, duration: 0.01, stagger: 0.03 }, 1.25)
+    rev.from(q('.rv-meta'), { autoAlpha: 0, y: 10, duration: 0.3 }, 1.65)
   }, root)
 }
 
@@ -206,7 +218,10 @@ async function startOutbreak() {
         nextTick().then(() => playRevelation())
       }
     },
-    onDone: () => finishOutbreak(),
+    onDone: () => {
+      engine?.stop()
+      engine = null
+    },
   })
   await engine.start()
 }
