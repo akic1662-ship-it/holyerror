@@ -99,11 +99,11 @@ export class OutbreakFx {
   }
 
   resize() {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    this.dpr = 1
     this.w = window.innerWidth
     this.h = window.innerHeight
-    this.canvas.width = Math.round(this.w * this.dpr)
-    this.canvas.height = Math.round(this.h * this.dpr)
+    this.canvas.width = this.w
+    this.canvas.height = this.h
   }
 
   snapshotWindows(els: Element[]) {

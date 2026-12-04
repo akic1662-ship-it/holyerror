@@ -281,7 +281,7 @@ COPY WINDOW → <b>OVERFLOW</b></pre>
   font: 700 10px var(--f-mono);
   color: #2b1020;
   visibility: hidden;
-  will-change: transform;
+  contain: layout style paint;
 }
 .trail-a,
 .trail-b { width: min(var(--w), 62vw); }

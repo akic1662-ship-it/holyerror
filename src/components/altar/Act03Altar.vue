@@ -333,16 +333,16 @@ function buildOutbreak(): gsap.core.Timeline {
     t.to(q('.ob-wash'), { backgroundColor: '#ff1787', duration: 0.9 }, P.CM + 1.0)
   } else {
     const PAL = ['#ff1787', '#c084ff', '#a6ff2e', '#1e7bff', '#ffffff', '#000000', '#ff1787', '#5ef0ff', '#a6ff2e']
-    const BLEND = ['hard-light', 'difference', 'color', 'exclusion', 'hard-light', 'color-dodge', 'difference', 'multiply', 'hard-light']
+    gsap.set(q('.ob-wash'), { mixBlendMode: 'hard-light' })
     for (let k = 0; k < 9; k++) {
       const at = P.CM + k * 0.22
       t.to(
         q('.ob-wash'),
-        { autoAlpha: k % 4 === 3 ? 0.12 : 0.72, backgroundColor: PAL[k], mixBlendMode: BLEND[k], duration: 0.18, ease: 'power2.inOut' },
+        { autoAlpha: k % 4 === 3 ? 0.15 : 0.65, backgroundColor: PAL[k], duration: 0.18, ease: 'power2.inOut' },
         at,
       )
       if (inv.length && k % 2 === 1) {
-        t.to(inv, { autoAlpha: (i: number) => ((i + k) % 3 === 0 ? 0.9 : 0), duration: 0.16, ease: 'power1.inOut' }, at)
+        t.to(inv, { autoAlpha: (i: number) => ((i + k) % 3 === 0 ? 0.85 : 0), duration: 0.16, ease: 'power1.inOut' }, at)
       }
       if (bw.length && (k === 3 || k === 6)) {
         t.to(bw, { autoAlpha: 1, duration: 0.08 }, at)
@@ -463,6 +463,8 @@ async function startOutbreak(fromPhase: CollapsePhase = FIRST_PHASE) {
   } else {
     setCollapsePhase(FIRST_PHASE)
   }
+  await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+  if (!tl) return
   if (!altar.paused) tl.play()
 }
 
