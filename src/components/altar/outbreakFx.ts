@@ -1,33 +1,20 @@
 /**
- * OUTBREAK FX — canvas renderer for CHROMATIC MELTDOWN & PIXEL APOCALYPSE
+ * OUTBREAK FX — fast canvas renderer for CHROMATIC MELTDOWN & PIXEL APOCALYPSE
  * ------------------------------------------------------------------
- * Driven entirely by the unified GSAP timeline through a plain `FxState`
- * proxy object (no internal clock), so pause / seek / skip / replay stay
- * perfectly in sync with the DOM choreography.
- *
- *  mode 1 CHROMA : large datamosh colour blocks + pixelated photo crops +
- *                  vertical smears (stepped, jumpy palette changes).
- *  mode 2 PIXEL  : the window clones' silhouettes + photos re-drawn at an
- *                  ever coarser resolution, swallowed by a flowing
- *                  magenta / acid-green / electric-blue dither field, with
- *                  horizontal tears & scanlines.
- *
- * Never reads pixels back (no getImageData) -> safe with any image origin.
+ * Driven purely by the unified GSAP timeline via `FxState` (no own clock).
+ * Optimized for steady 60fps:
+ *  - Pre-baked scanline pattern (1 fillRect instead of 400/frame)
+ *  - Reusable ImageData buffer for Bayer dither
+ *  - Fast integer hash instead of per-pixel sin/cos
  */
 
 export interface FxState {
   mode: 0 | 1 | 2
-  /** phase-local progress 0..1 */
   t: number
-  /** chroma palette step counter (integer steps = jumpy colour cuts) */
   step: number
-  /** pixel block size in CSS px */
   block: number
-  /** 0..1 how much of the page has been swallowed by dither pixels */
   eat: number
-  /** 0..1 horizontal tearing amount */
   tear: number
-  /** 0..1 coverage of chroma blocks */
   cover: number
   frozen: boolean
   calm: boolean
@@ -76,6 +63,8 @@ export class OutbreakFx {
   private lctx: CanvasRenderingContext2D
   private dith = document.createElement('canvas')
   private dctx: CanvasRenderingContext2D
+  private dithImg: ImageData | null = null
+  private scanPat: CanvasPattern | null = null
   private imgs: HTMLImageElement[] = []
   private byKey = new Map<string, HTMLImageElement>()
   private wins: WinRect[] = []
@@ -95,7 +84,18 @@ export class OutbreakFx {
       this.byKey.set(src, im)
       return im
     })
+    this.buildScanPattern()
     this.resize()
+  }
+
+  private buildScanPattern() {
+    const p = document.createElement('canvas')
+    p.width = 2
+    p.height = 4
+    const pc = p.getContext('2d')!
+    pc.fillStyle = 'rgba(0,0,0,0.28)'
+    pc.fillRect(0, 0, 2, 1)
+    this.scanPat = this.ctx.createPattern(p, 'repeat')
   }
 
   resize() {
@@ -106,7 +106,6 @@ export class OutbreakFx {
     this.canvas.height = Math.round(this.h * this.dpr)
   }
 
-  /** Capture the on-screen window clones so PIXEL mode can disintegrate *their* silhouettes. */
   snapshotWindows(els: Element[]) {
     const byUrl = new Map(this.byKey)
     this.imgs.forEach((im) => byUrl.set(im.src, im))
@@ -118,7 +117,7 @@ export class OutbreakFx {
         try {
           src = src ? new URL(src, location.href).href : ''
         } catch {
-          /* opaque base (sandboxed srcdoc) — keep the raw value */
+          /* opaque base */
         }
         return {
           x: r.left,
@@ -139,14 +138,15 @@ export class OutbreakFx {
   }
 
   render(s: FxState) {
-    if (s.frozen) return // FREEZE beat: hold the last frame exactly
+    if (s.frozen) return
     if (s.mode === 0) return this.clear()
     if (s.mode === 1) return this.renderChroma(s)
     return this.renderPixel(s)
   }
 
   private sizeLow(block: number) {
-    const b = Math.max(block, this.w / 420)
+    // Cap low-res buffer to max 220px wide so pixelation stays crisp & fast
+    const b = Math.max(block, this.w / 220)
     const lw = Math.max(8, Math.ceil(this.w / b))
     const lh = Math.max(6, Math.ceil(this.h / b))
     if (this.low.width !== lw || this.low.height !== lh) {
@@ -166,14 +166,13 @@ export class OutbreakFx {
 
   // ---------------------------------------------------------------- CHROMA
   private renderChroma(s: FxState) {
-    const block = s.calm ? 26 : 14
+    const block = s.calm ? 28 : 16
     const { lw, lh } = this.sizeLow(block)
     const l = this.lctx
     const step = Math.floor(s.step)
     l.imageSmoothingEnabled = false
     l.clearRect(0, 0, lw, lh)
 
-    // irregular column bands (datamosh grid like ref #5)
     let x = 0
     let col = 0
     while (x < lw) {
@@ -185,8 +184,7 @@ export class OutbreakFx {
         const r = hash(col, row, step)
         if (r < s.cover) {
           const kind = hash(row, col, step + 91)
-          if (kind < 0.26 && this.imgs.length) {
-            // pixelated photo crop, hue-scrambled through composite op
+          if (kind < 0.24 && this.imgs.length) {
             const im = this.imgs[(col * 3 + row + step) % this.imgs.length]
             if (im.complete && im.naturalWidth) {
               const sx = hash(col, row, 5) * im.naturalWidth * 0.7
@@ -199,7 +197,7 @@ export class OutbreakFx {
               l.globalCompositeOperation = 'source-over'
             }
           } else {
-            l.globalAlpha = s.calm ? 0.55 : kind > 0.9 ? 0.6 : 0.95
+            l.globalAlpha = s.calm ? 0.5 : kind > 0.9 ? 0.55 : 0.92
             l.fillStyle = PAL_CHROMA[Math.floor(hash(col, row, step * 13) * PAL_CHROMA.length)]
             l.fillRect(x, y, cw, rh)
           }
@@ -211,9 +209,8 @@ export class OutbreakFx {
       col++
     }
     l.globalAlpha = 1
-    // vertical smears
     if (!s.calm) {
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 14; i++) {
         const sx = Math.floor(hash(i, step, 21) * lw)
         const sy = Math.floor(hash(step, i, 22) * lh * 0.6)
         if (hash(i, step, 23) > s.cover) continue
@@ -234,7 +231,7 @@ export class OutbreakFx {
     l.fillStyle = '#05030a'
     l.fillRect(0, 0, lw, lh)
 
-    // 1. window silhouettes re-drawn at low res (=> real pixelation of photos)
+    // 1. window silhouettes re-drawn at low res
     for (const r of this.wins) {
       const x = r.x * kx
       const y = r.y * ky
@@ -252,29 +249,33 @@ export class OutbreakFx {
       l.fillRect(x, y + h - 1, w, Math.max(1, ky))
     }
 
-    // 2. dither field swallowing the page (ref #2)
-    if (this.dith.width !== lw || this.dith.height !== lh) {
+    // 2. fast Bayer dither field (reused ImageData buffer, no sin/cos per pixel)
+    if (this.dith.width !== lw || this.dith.height !== lh || !this.dithImg) {
       this.dith.width = lw
       this.dith.height = lh
+      this.dithImg = this.dctx.createImageData(lw, lh)
     }
-    const img = this.dctx.createImageData(lw, lh)
+    const img = this.dithImg
     const d = img.data
-    const T = s.t * (s.calm ? 2 : 6)
+    const tick = Math.floor(s.t * (s.calm ? 4 : 18))
     const eat = s.eat
-    const cell = 6
+    const cell = 5
     for (let y = 0; y < lh; y++) {
+      const by = (y & 3) * 4
+      const cy = Math.floor(y / cell)
       for (let x = 0; x < lw; x++) {
-        // blocky eat mask (coarse cells, dissolving edges)
-        const m = hash(Math.floor(x / cell), Math.floor(y / cell), 404) * 0.75 + hash(x, y, 405) * 0.25
-        if (m > eat) continue
-        const v =
-          Math.sin(x * 0.11 + Math.sin(y * 0.07 + T) * 2.4) +
-          Math.sin(y * 0.09 - T * 0.7 + Math.cos(x * 0.05) * 1.8) * 0.8
-        const th = BAYER4[(y & 3) * 4 + (x & 3)]
-        const n = (v + 1.8) / 3.6 // 0..1
-        if (n < th * 0.9) continue // keep black pixel (transparent -> shows silhouettes / void)
-        const c = DITHER[n > 0.72 ? 2 : (x + y + Math.floor(n * 6)) % 2]
         const i = (y * lw + x) * 4
+        const m = hash(Math.floor(x / cell), cy, 404) * 0.78 + hash(x, y, 405) * 0.22
+        if (m > eat) {
+          d[i + 3] = 0
+          continue
+        }
+        const wave = hash(Math.floor((x + tick) / 4), Math.floor((y - tick) / 4), 19) * 0.65 + hash(x + tick, y, 23) * 0.35
+        if (wave < BAYER4[by + (x & 3)] * 0.9) {
+          d[i + 3] = 0
+          continue
+        }
+        const c = DITHER[wave > 0.74 ? 2 : (x + y + tick) & 1]
         d[i] = c[0]
         d[i + 1] = c[1]
         d[i + 2] = c[2]
@@ -282,29 +283,29 @@ export class OutbreakFx {
       }
     }
     this.dctx.putImageData(img, 0, 0)
-    // eaten areas first go black, then get dither pixels
     l.globalAlpha = Math.min(1, eat * 1.4)
     l.drawImage(this.dith, 0, 0)
     l.globalAlpha = 1
 
     this.blit()
 
-    // 3. horizontal tears + scanlines on the full-res canvas
+    // 3. horizontal tears + 1-call scanline pattern
     const c = this.ctx
     const H = this.canvas.height
     const W = this.canvas.width
     if (s.tear > 0 && !s.calm) {
-      const bands = 7
-      for (let i = 0; i < bands; i++) {
-        if (hash(i, Math.floor(s.t * 40), 77) > s.tear) continue
-        const y = Math.floor(hash(i, Math.floor(s.t * 25), 78) * H)
-        const bh = Math.floor((6 + hash(i, 3, 79) * 40) * this.dpr)
-        const dx = Math.floor((hash(i, Math.floor(s.t * 30), 80) - 0.5) * 220 * this.dpr * s.tear)
+      const f = Math.floor(s.t * 30)
+      for (let i = 0; i < 6; i++) {
+        if (hash(i, f, 77) > s.tear) continue
+        const y = Math.floor(hash(i, f, 78) * H)
+        const bh = Math.floor((8 + hash(i, 3, 79) * 36) * this.dpr)
+        const dx = Math.floor((hash(i, f, 80) - 0.5) * 180 * this.dpr * s.tear)
         c.drawImage(this.canvas, 0, y, W, bh, dx, y, W, bh)
       }
     }
-    c.fillStyle = 'rgba(0,0,0,0.28)'
-    const gap = Math.round(3 * this.dpr)
-    for (let y = 0; y < H; y += gap) c.fillRect(0, y, W, Math.max(1, Math.round(this.dpr)))
+    if (this.scanPat) {
+      c.fillStyle = this.scanPat
+      c.fillRect(0, 0, W, H)
+    }
   }
 }

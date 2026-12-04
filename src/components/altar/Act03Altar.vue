@@ -191,6 +191,12 @@ function buildOutbreak(): gsap.core.Timeline {
   const inv = q('.ob-inv')
   const bw = q('.ob-bw')
 
+  // Pre-compute shrine element offsets once so HOLY_REBIRTH never stalls on layout reads
+  const sxOff = sx.map((el) => {
+    const r = el.getBoundingClientRect()
+    return { dx: cx - (r.left + r.width / 2), dy: cy - (r.top + r.height / 2) }
+  })
+
   // ---- base pose
   gsap.set(q('.ob'), { autoAlpha: 1 })
   gsap.set(q('.ob-void, .ob-desk, .ob-wins, .ob-frags'), { autoAlpha: 1 })
@@ -222,12 +228,22 @@ function buildOutbreak(): gsap.core.Timeline {
   }
 
   // ================================================================ 01 RECURSIVE COPY
-  t.fromTo(src, { x: 0 }, { x: 6, duration: 0.05, repeat: 5, yoyo: true, ease: 'none' }, 0.05) // "not responding" shudder
-  t.from(q('.nest'), { scale: 0.15, autoAlpha: 0, duration: 0.32, stagger: 0.12, ease: 'back.out(1.6)' }, 0.2)
+  t.fromTo(src, { x: 0 }, { x: 6, duration: 0.06, repeat: 5, yoyo: true, ease: 'sine.inOut' }, 0.05)
+  t.from(q('.nest'), { scale: 0.15, autoAlpha: 0, duration: 0.36, stagger: 0.12, ease: 'back.out(1.6)' }, 0.2)
   t.to(src, { scale: 0.86, x: 4 * vw, y: -3 * vh, rotation: -1.5, duration: 1.7, ease: 'power2.inOut' }, 0.45)
-  // window trails pop one-by-one (like a frozen window being dragged)
-  t.to(trailA, { autoAlpha: 1, duration: 0.01, stagger: C ? 0.13 : 0.075 }, 0.45)
-  t.to(trailB, { autoAlpha: 1, duration: 0.01, stagger: C ? 0.14 : 0.07 }, 1.05)
+  // Smooth sliding & scaling trails (instead of instant 0.01s pops)
+  t.fromTo(
+    trailA,
+    { autoAlpha: 0, scale: 0.86, x: -28, y: 20 },
+    { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: 0.24, ease: 'power2.out', stagger: C ? 0.13 : 0.075, immediateRender: false },
+    0.45,
+  )
+  t.fromTo(
+    trailB,
+    { autoAlpha: 0, scale: 0.88, x: 28, y: -20 },
+    { autoAlpha: 1, scale: 1, x: 0, y: 0, duration: 0.24, ease: 'power2.out', stagger: C ? 0.14 : 0.07, immediateRender: false },
+    1.05,
+  )
   t.fromTo(
     edge,
     {
@@ -241,9 +257,9 @@ function buildOutbreak(): gsap.core.Timeline {
       x: 0,
       y: 0,
       rotation: (_i: number, el: Element) => numData(el, 'fx')[2],
-      duration: 0.6,
+      duration: 0.55,
       ease: 'expo.out',
-      stagger: 0.12,
+      stagger: 0.11,
       immediateRender: false,
     },
     1.25,
@@ -265,9 +281,9 @@ function buildOutbreak(): gsap.core.Timeline {
       y: 0,
       scale: 1,
       rotation: (_i: number, el: Element) => numData(el, 'fx')[2],
-      duration: 0.42,
+      duration: 0.45,
       ease: 'expo.out',
-      stagger: { amount: C ? 1.7 : 1.45, ease: 'power2.in' }, // accelerating flood
+      stagger: { amount: C ? 1.65 : 1.4, ease: 'power2.in' },
       immediateRender: false,
     },
     P.WO,
@@ -278,7 +294,7 @@ function buildOutbreak(): gsap.core.Timeline {
       x: (i: number) => (i % 2 ? 1 : -1) * (14 + i * 3),
       y: (i: number) => ((i % 3) - 1) * 18,
       rotation: (i: number) => (i % 2 ? 3.5 : -3.5),
-      duration: 0.5,
+      duration: 0.55,
       ease: 'power3.inOut',
       stagger: 0.015,
     },
@@ -288,71 +304,68 @@ function buildOutbreak(): gsap.core.Timeline {
     t.to(
       [...edge, ...flood.slice(0, Math.ceil(flood.length / 2))],
       {
-        scaleX: (i: number) => (i % 2 ? 1.3 : 0.66),
-        scaleY: (i: number) => (i % 2 ? 0.72 : 1.22),
-        duration: 0.16,
+        scaleX: (i: number) => (i % 2 ? 1.24 : 0.72),
+        scaleY: (i: number) => (i % 2 ? 0.76 : 1.18),
+        duration: 0.2,
         yoyo: true,
         repeat: 3,
-        ease: 'power1.inOut',
+        ease: 'sine.inOut',
         stagger: 0.025,
       },
-      P.WO + 0.95,
+      P.WO + 0.9,
     )
   }
-  if (owImgs.length) t.to(owImgs, { scale: 2.3, duration: 1.7, ease: 'power2.in', stagger: 0.015 }, P.WO + 0.35)
-  t.set(q('.ob-sys'), { autoAlpha: 1 }, P.WO + 0.8)
-  t.fromTo(q('.sys-row'), { xPercent: (i: number) => (i % 2 ? -50 : 0) }, { xPercent: (i: number) => (i % 2 ? 0 : -50), duration: 3.6, ease: 'none' }, P.WO + 0.8)
-  t.to(src, { autoAlpha: 0, duration: 0.2 }, P.WO + 1.6)
-  // reverse jerk right before the meltdown
-  t.to(q('.ob-wins'), { x: -36, duration: 0.07, ease: 'none' }, P.CM - 0.34)
-  t.to(q('.ob-wins'), { x: 28, duration: 0.07, ease: 'none' }, P.CM - 0.27)
-  t.to(q('.ob-wins'), { x: 0, duration: 0.12, ease: 'power2.out' }, P.CM - 0.2)
-  t.set(q('.ob-desk'), { autoAlpha: 0 }, P.CM)
+  if (owImgs.length) t.to(owImgs, { scale: 2.1, duration: 1.7, ease: 'power2.inOut', stagger: 0.015 }, P.WO + 0.35)
+  t.to(q('.ob-sys'), { autoAlpha: 1, duration: 0.25, ease: 'power2.out' }, P.WO + 0.75)
+  t.fromTo(q('.sys-row'), { xPercent: (i: number) => (i % 2 ? -50 : 0) }, { xPercent: (i: number) => (i % 2 ? 0 : -50), duration: 3.6, ease: 'none' }, P.WO + 0.75)
+  t.to(src, { autoAlpha: 0, duration: 0.28, ease: 'power2.in' }, P.WO + 1.55)
+  t.to(q('.ob-wins'), { x: -28, duration: 0.12, ease: 'power2.in' }, P.CM - 0.35)
+  t.to(q('.ob-wins'), { x: 22, duration: 0.11, ease: 'power1.inOut' }, P.CM - 0.23)
+  t.to(q('.ob-wins'), { x: 0, duration: 0.14, ease: 'power2.out' }, P.CM - 0.12)
+  t.to(q('.ob-desk'), { autoAlpha: 0, duration: 0.2 }, P.CM - 0.1)
 
   // ================================================================ 03 CHROMATIC MELTDOWN
-  t.set(q('.ob-canvas'), { autoAlpha: 1 }, P.CM + 0.05)
-  t.set(fx, { mode: 1 }, P.CM + 0.05)
-  t.to(fx, { t: 1, step: C ? 3 : 26, cover: C ? 0.32 : 0.62, duration: 2.0, ease: 'none', onUpdate: draw }, P.CM + 0.05)
+  t.to(q('.ob-canvas'), { autoAlpha: 1, duration: 0.25, ease: 'power2.out' }, P.CM)
+  t.set(fx, { mode: 1 }, P.CM)
+  t.to(fx, { t: 1, step: C ? 3 : 22, cover: C ? 0.32 : 0.62, duration: 2.05, ease: 'power1.inOut', onUpdate: draw }, P.CM)
   if (C) {
-    // calm: two slow tint cross-fades, no flashing, no inversion
     t.to(q('.ob-wash'), { autoAlpha: 0.32, backgroundColor: '#c084ff', mixBlendMode: 'color', duration: 0.8 }, P.CM)
     t.to(q('.ob-wash'), { backgroundColor: '#ff1787', duration: 0.9 }, P.CM + 1.0)
   } else {
-    const PAL = ['#ff1787', '#c084ff', '#a6ff2e', '#1e7bff', '#ffffff', '#000000', '#ff1787', '#5ef0ff']
-    const BLEND = ['hard-light', 'difference', 'color', 'exclusion', 'hard-light', 'color-dodge', 'difference', 'multiply']
-    for (let k = 0; k < 18; k++) {
-      const at = P.CM + k * 0.115
-      t.set(q('.ob-wash'), { autoAlpha: k % 5 === 4 ? 0 : 0.82, backgroundColor: PAL[k % PAL.length], mixBlendMode: BLEND[(k * 3) % BLEND.length] }, at)
-      if (inv.length && k % 3 === 1) t.set(inv, { autoAlpha: (i: number) => ((i + k) % 3 === 0 ? 1 : 0) }, at)
-      if (bw.length && (k === 6 || k === 13)) {
-        t.set(bw, { autoAlpha: 1 }, at)
-        t.set(bw, { autoAlpha: 0 }, at + 0.1)
+    const PAL = ['#ff1787', '#c084ff', '#a6ff2e', '#1e7bff', '#ffffff', '#000000', '#ff1787', '#5ef0ff', '#a6ff2e']
+    const BLEND = ['hard-light', 'difference', 'color', 'exclusion', 'hard-light', 'color-dodge', 'difference', 'multiply', 'hard-light']
+    for (let k = 0; k < 9; k++) {
+      const at = P.CM + k * 0.22
+      t.to(
+        q('.ob-wash'),
+        { autoAlpha: k % 4 === 3 ? 0.12 : 0.72, backgroundColor: PAL[k], mixBlendMode: BLEND[k], duration: 0.18, ease: 'power2.inOut' },
+        at,
+      )
+      if (inv.length && k % 2 === 1) {
+        t.to(inv, { autoAlpha: (i: number) => ((i + k) % 3 === 0 ? 0.9 : 0), duration: 0.16, ease: 'power1.inOut' }, at)
+      }
+      if (bw.length && (k === 3 || k === 6)) {
+        t.to(bw, { autoAlpha: 1, duration: 0.08 }, at)
+        t.to(bw, { autoAlpha: 0, duration: 0.14 }, at + 0.1)
       }
     }
-    if (!M) {
-      for (let k = 0; k < 12; k++) {
-        const at = P.CM + k * 0.17
-        const deg = (k % 3) * 95 - 45
-        t.set(q('.ob-wins'), { filter: `contrast(1.6) saturate(2.2) hue-rotate(${deg}deg)` }, at)
-      }
-    }
-    // windows layer jolts with each colour cut
-    t.to(q('.ob-wins'), { x: 18, y: -10, duration: 0.06, repeat: 9, yoyo: true, ease: 'steps(1)' }, P.CM + 0.6)
+    // Smooth sine-wave vibration instead of steps(1) stutter
+    t.to(q('.ob-wins'), { x: 14, y: -8, duration: 0.09, repeat: 9, yoyo: true, ease: 'sine.inOut' }, P.CM + 0.4)
   }
-  t.set(q('.ob-wash'), { autoAlpha: 0 }, P.PA)
-  if (inv.length) t.set(inv, { autoAlpha: 0 }, P.PA)
-  t.set(q('.ob-wins'), { filter: 'none' }, P.PA)
+  t.to(q('.ob-wash'), { autoAlpha: 0, duration: 0.22, ease: 'power2.out' }, P.PA - 0.15)
+  if (inv.length) t.to(inv, { autoAlpha: 0, duration: 0.2 }, P.PA - 0.15)
 
   // ================================================================ 04 PIXEL APOCALYPSE
-  t.call(snapshotForPixels, [], P.PA - 0.01)
+  t.call(snapshotForPixels, [], P.PA - 0.02)
   t.set(fx, { mode: 2, t: 0, block: 3, eat: 0, tear: 0 }, P.PA)
-  t.set(q('.ob-wins, .ob-sys'), { autoAlpha: 0 }, P.PA + 0.02) // canvas now owns the window silhouettes
+  // Crossfade DOM windows into the pixelating canvas
+  t.to(q('.ob-wins, .ob-sys'), { autoAlpha: 0, duration: 0.28, ease: 'power2.inOut' }, P.PA + 0.04)
   t.to(fx, { block: M ? 34 : 44, eat: 1, t: 0.55, duration: 1.25, ease: 'power2.in', onUpdate: draw }, P.PA)
-  if (!C) t.to(fx, { tear: 1, duration: 0.5, ease: 'none', onUpdate: draw }, P.PA + 0.6)
+  if (!C) t.to(fx, { tear: 1, duration: 0.5, ease: 'power1.in', onUpdate: draw }, P.PA + 0.6)
   // deliberate freeze beat
   t.set(fx, { frozen: true }, P.PA + 1.26)
-  t.set(q('.ob-freeze-tag'), { autoAlpha: 1 }, P.PA + 1.26)
-  t.set(q('.ob-freeze-tag'), { autoAlpha: 0 }, P.PA + 1.62)
+  t.to(q('.ob-freeze-tag'), { autoAlpha: 1, duration: 0.1, ease: 'power2.out' }, P.PA + 1.26)
+  t.to(q('.ob-freeze-tag'), { autoAlpha: 0, duration: 0.1, ease: 'power2.in' }, P.PA + 1.54)
   t.set(fx, { frozen: false }, P.PA + 1.62)
   t.to(fx, { block: 96, t: 1, tear: C ? 0 : 0.5, duration: 0.58, ease: 'power3.in', onUpdate: draw }, P.PA + 1.62)
 
@@ -360,7 +373,7 @@ function buildOutbreak(): gsap.core.Timeline {
   t.set(
     fr,
     {
-      autoAlpha: 1,
+      autoAlpha: 0,
       x: (_i: number, el: Element) => numData(el, 'b')[0] * vw * 0.06,
       y: (_i: number, el: Element) => numData(el, 'b')[1] * vh * 0.06,
       scale: 0.35,
@@ -370,10 +383,11 @@ function buildOutbreak(): gsap.core.Timeline {
     },
     P.TC,
   )
-  t.to(q('.ob-canvas'), { autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, P.TC + 0.05)
+  t.to(q('.ob-canvas'), { autoAlpha: 0, duration: 0.35, ease: 'power2.out' }, P.TC)
   t.to(
     fr,
     {
+      autoAlpha: 1,
       x: (_i: number, el: Element) => numData(el, 'b')[0] * vw,
       y: (_i: number, el: Element) => numData(el, 'b')[1] * vh,
       rotation: (_i: number, el: Element) => numData(el, 'b')[2],
@@ -386,33 +400,26 @@ function buildOutbreak(): gsap.core.Timeline {
     },
     P.TC,
   )
-  // reverse: sucked back into the collapse point (outer pieces first)
-  t.to(fr, { x: 0, y: 0, scale: 0.04, rotation: '+=260', duration: 0.62, ease: 'power4.in', stagger: { each: 0.006, from: 'edges' } }, P.TC + 1.0)
-  t.to(q('.ob-black'), { autoAlpha: 1, duration: C ? 0.3 : 0.06, ease: 'none' }, P.TC + 1.55)
+  t.to(fr, { x: 0, y: 0, scale: 0.04, rotation: '+=260', duration: 0.65, ease: 'power4.in', stagger: { each: 0.006, from: 'edges' } }, P.TC + 1.0)
+  t.to(q('.ob-black'), { autoAlpha: 1, duration: C ? 0.3 : 0.18, ease: 'power2.in' }, P.TC + 1.48)
   t.set(fr, { autoAlpha: 0 }, P.HR - 0.02)
 
   // ================================================================ 06 HOLY REBIRTH
   t.set(q('.shrine'), { autoAlpha: 1 }, P.HR - 0.05)
   t.set(q('.ob-void, .ob-frags'), { autoAlpha: 0 }, P.HR)
-  t.to(q('.ob-black'), { autoAlpha: 0, duration: C ? 0.5 : 0.28, ease: 'power1.out' }, P.HR)
+  t.to(q('.ob-black'), { autoAlpha: 0, duration: C ? 0.5 : 0.32, ease: 'power1.out' }, P.HR)
   t.set(q('.ob'), { autoAlpha: 0 }, P.HR + 0.6)
   t.from(
     sx,
     {
-      x: (_i: number, el: Element) => {
-        const r = el.getBoundingClientRect()
-        return cx - (r.left + r.width / 2)
-      },
-      y: (_i: number, el: Element) => {
-        const r = el.getBoundingClientRect()
-        return cy - (r.top + r.height / 2)
-      },
+      x: (i: number) => sxOff[i]?.dx ?? 0,
+      y: (i: number) => sxOff[i]?.dy ?? 0,
       scale: 0.08,
       rotation: (i: number) => `+=${(i % 2 ? 1 : -1) * (C ? 20 : 90 + ((i * 37) % 140))}`,
       autoAlpha: 0,
-      duration: C ? 0.9 : 0.7,
+      duration: C ? 0.9 : 0.72,
       ease: 'expo.out',
-      stagger: { each: C ? 0.03 : 0.027 },
+      stagger: { each: C ? 0.03 : 0.025 },
     },
     P.HR + 0.05,
   )
@@ -532,7 +539,7 @@ onBeforeUnmount(() => {
   <div
     ref="rootEl"
     class="zine-scene"
-    :class="{ calm, mobile }"
+    :class="{ calm, mobile, playing }"
     data-act="ACT_03"
     :data-collapse-phase="altar.phase"
     :data-calm="calm ? '1' : '0'"
@@ -889,6 +896,7 @@ onBeforeUnmount(() => {
 }
 button { font: inherit; color: inherit; cursor: pointer; }
 .shrine { position: absolute; inset: 0; }
+.zine-scene.playing .shrine * { animation-play-state: paused !important; }
 
 /* depth containers (parallax lives here so GSAP never fights CSS transforms) */
 .dp { position: absolute; inset: 0; pointer-events: none; transition: transform 0.3s ease-out; }
