@@ -1,20 +1,17 @@
 /**
- * ACT 03 — Collapse Choreography & Digital Altar State Manager
+ * ACT 03 — Digital Possession Ritual & Heretic Shrine State Manager
  * ------------------------------------------------------------------
- * Manages the 6-stage OUTBREAK sequence (ACT 02_CORRUPTED -> ACT 03_DIGITAL_ALTAR)
- * and the post-reveal interactive Digital Shrine Assemblage exploration state.
+ * Manages the 7-stage DIGITAL POSSESSION RITUAL -> HERETIC REVELATION
+ * sequence and the post-reveal interactive Digital Shrine Assemblage.
  *
- * Explicit stages (one unified GSAP timeline, ~12.9s):
- *   IDLE -> RECURSIVE_COPY -> WINDOW_OVERLOAD -> CHROMATIC_MELTDOWN
- *        -> PIXEL_APOCALYPSE -> TOTAL_COLLAPSE -> HOLY_REBIRTH -> REVEALED -> EXPLORING
+ * Explicit stages (one unified GSAP timeline, ~14.2s):
+ *   IDLE -> LITURGY_BOOT -> RECURSIVE_DEVOTION -> SACRED_COLOR_CORRUPTION
+ *        -> ICON_WORSHIP -> TOTAL_POSSESSION -> BLACKOUT_MASS
+ *        -> HOLY_REVELATION -> REVEALED -> EXPLORING
  *
  * Playback controls (pause / resume / skip / replay) and the reduced-motion
  * "CALM MODE" are plain reactive flags here so the timeline owner
  * (Act03Altar.vue) stays the single source of animation truth.
- *
- * Persisted to localStorage so a page refresh restores the revealed altar
- * without trapping the user, while `replayCollapse()` replays the full
- * 6-stage outbreak on demand.
  */
 import { reactive, watch } from 'vue'
 import { load, save } from './persist'
@@ -23,26 +20,28 @@ import { stage } from './stage'
 
 export type CollapsePhase =
   | 'IDLE'
-  | 'RECURSIVE_COPY'
-  | 'WINDOW_OVERLOAD'
-  | 'CHROMATIC_MELTDOWN'
-  | 'PIXEL_APOCALYPSE'
-  | 'TOTAL_COLLAPSE'
-  | 'HOLY_REBIRTH'
+  | 'LITURGY_BOOT'
+  | 'RECURSIVE_DEVOTION'
+  | 'SACRED_COLOR_CORRUPTION'
+  | 'ICON_WORSHIP'
+  | 'TOTAL_POSSESSION'
+  | 'BLACKOUT_MASS'
+  | 'HOLY_REVELATION'
   | 'REVEALED'
   | 'EXPLORING'
 
 export const COLLAPSE_PHASES: CollapsePhase[] = [
-  'RECURSIVE_COPY',
-  'WINDOW_OVERLOAD',
-  'CHROMATIC_MELTDOWN',
-  'PIXEL_APOCALYPSE',
-  'TOTAL_COLLAPSE',
-  'HOLY_REBIRTH',
+  'LITURGY_BOOT',
+  'RECURSIVE_DEVOTION',
+  'SACRED_COLOR_CORRUPTION',
+  'ICON_WORSHIP',
+  'TOTAL_POSSESSION',
+  'BLACKOUT_MASS',
+  'HOLY_REVELATION',
 ]
 
-/** First phase of the outbreak — used by App.vue / replay to (re)start the sequence. */
-export const FIRST_PHASE: CollapsePhase = 'RECURSIVE_COPY'
+/** First phase of the ritual — used by App.vue / replay to (re)start the sequence. */
+export const FIRST_PHASE: CollapsePhase = 'LITURGY_BOOT'
 
 const systemPrefersReduced = () => {
   try {
